@@ -1,6 +1,6 @@
 // Periódico · utilidades de la app.
 
-export const VERSION = "0.2.3";
+export const VERSION = "0.2.4";
 
 export const $ = (sel, raiz = document) => raiz.querySelector(sel);
 export const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
