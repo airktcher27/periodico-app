@@ -29,3 +29,8 @@ jobs:
         run: node --test pruebas/*.test.mjs
         env:
           PAIDEIA_APP_DIR: ../paideia-app
+      - name: Probar el plugin de KOReader
+        working-directory: app
+        run: |
+          sudo apt-get install -y -qq luajit > /dev/null
+          luajit pruebas/plugin_prueba.lua
