@@ -2,7 +2,7 @@
 // así el repo no crece y las ediciones viejas (sin cifrar) no quedan guardadas para siempre.
 const API = "https://api.github.com";
 
-export function crearRama({ owner, repo, token, rama = "ediciones", fetchFn = fetch }) {
+export function crearRama({ owner, repo, token, rama = "ediciones", fetchFn = fetch } = {}) {
   const base = `${API}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
   const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
   async function pedir(ruta, { method = "GET", body, aceptar } = {}) {

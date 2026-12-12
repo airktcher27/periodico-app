@@ -52,7 +52,7 @@ export function leerConfig(registros) {
 }
 
 // Imágenes: las secciones reservan un nombre al limpiar el HTML; al final se bajan y las que fallan se quitan.
-export function crearImagenes({ red, max = 14, maxBytes = 700 * 1024 }) {
+export function crearImagenes({ red, max = 14, maxBytes = 700 * 1024 } = {}) {
   const pedidas = [];
   return {
     reservar(url) {
@@ -111,7 +111,7 @@ async function traducirPalabra(palabra, red) {
   return "";
 }
 
-export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn = fetch, log = console.log, paideiaDir }) {
+export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn = fetch, log = console.log, paideiaDir } = {}) {
   const owner = env.PERIODICO_DUENO || env.GITHUB_REPOSITORY_OWNER;
   const token = env.PERIODICO_TOKEN;
   if (!token || !owner) {
