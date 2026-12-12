@@ -755,14 +755,17 @@ async function bajarPlugin() {
   const token = $("#token-lector")?.value.trim();
   if (!c) { abrirConectar(); return; }
   if (!token) { mostrarToast("Pega primero el token del lector."); $("#token-lector").focus(); return; }
+  let archivo = "";
   try {
     const base = new URL("plugin/periodico.koplugin/", location.href);
     const archivos = [];
     for (const n of ["_meta.lua", "main.lua"]) {
+      archivo = n;
       const r = await fetch(new URL(n, base), { cache: "no-cache" });
-      if (!r.ok) throw new Error();
+      if (!r.ok) throw new Error(`${r.status}`);
       archivos.push({ nombre: `periodico.koplugin/${n}`, bytes: new Uint8Array(await r.arrayBuffer()) });
     }
+    archivo = "";
     archivos.push({ nombre: "periodico.koplugin/configuracion.json", bytes: new TextEncoder().encode(JSON.stringify({ dueno: c.owner, repo: c.repo, token })) });
     const url = URL.createObjectURL(new Blob([zip(archivos)], { type: "application/zip" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: "periodico.koplugin.zip" });
@@ -772,8 +775,8 @@ async function bajarPlugin() {
     setTimeout(() => URL.revokeObjectURL(url), 30000);
     $("#token-lector").value = "";
     mostrarToast("Listo. Ese zip lleva tu token: bórralo del computador después de copiarlo.", { largo: true });
-  } catch {
-    mostrarToast("No pude armar el plugin ahora.");
+  } catch (err) {
+    mostrarToast(archivo ? `No pude bajar ${archivo} del plugin (${/^\d+$/.test(err.message) ? `error ${err.message}` : "sin conexión"}).` : "No pude armar el plugin ahora.", { largo: true });
   }
 }
 document.addEventListener("click", (e) => { if (e.target.id === "boton-plugin") bajarPlugin(); });
