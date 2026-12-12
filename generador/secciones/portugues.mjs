@@ -22,10 +22,20 @@ export function rangos() {
   return RANGOS;
 }
 
-// Quita lo que no es del artículo: logos, "Leia também", botones de redes, píxeles de seguimiento.
+// Quita lo que no es del artículo: logos, "Leia também", "Notícias relacionadas", botones de redes, píxeles.
+const SOBRA = /^(leia (também|mais)|saiba mais|veja (também|mais)|not[ií]cias relacionadas|mat[ée]rias relacionadas|assista|siga|acompanhe|receba|entre no canal|clique|compartilhe|edição:|\*?(com informações|matéria ampliada|texto ampliado))/i;
+const DATO = /^\*?(edição|com informações|matéria|texto)/i;
 export function limpiarArticulo(xhtml) {
   return xhtml
-    .replace(/<p>(?:(?!<\/p>)[\s\S])*?<\/p>/g, (p) => (/^(leia (também|mais)|saiba mais|veja (também|mais)|assista|siga|acompanhe|receba|entre no canal|clique|compartilhe|edição:|\*?(com informações|matéria ampliada|texto ampliado))/i.test(textoPlano(p)) ? (/^\*?(edição|com informações|matéria|texto)/i.test(textoPlano(p)) ? `<p class="dato">${esc(textoPlano(p))}</p>` : "") : p))
+    .replace(/<(p|h[2-6])>(?:(?!<\/\1>)[\s\S])*?<\/\1>/g, (p) => {
+      const t = textoPlano(p);
+      if (!SOBRA.test(t)) return p;
+      if (DATO.test(t)) return `<p class="dato">${esc(t)}</p>`;
+      return /^(not[ií]cias|mat[ée]rias) relacionadas|^(leia|veja) (também|mais)/i.test(t) ? "<!--lista-->" : "";
+    })
+    // La lista de enlaces que sigue a "Notícias relacionadas" o "Leia também".
+    .replace(/<!--lista-->\s*<ul>(?:(?!<\/ul>)[\s\S])*?<\/ul>/g, "")
+    .replace(/<!--lista-->/g, "")
     .replace(/<ul>(?:(?!<\/ul>)[\s\S])*?agenciabrasil(?:(?!<\/ul>)[\s\S])*?<\/ul>/g, "");
 }
 
@@ -61,19 +71,46 @@ export function palabrasDificiles(texto, { umbral = 2500, max = 12, excluir = ne
   return lista.slice(0, max);
 }
 
-// Si la traducción es casi igual a la palabra (un cognado), no vale la pena glosarla.
+// Si la traducción se parece mucho a la palabra (un cognado: região/región, instalações/instalaciones),
+// no vale la pena glosarla. Se acerca el portugués a la ortografía del español y se mide la distancia.
+const SIEMPRE_FACILES = new Set(["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+  "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]);
+const aEspanol = (w) => normalizar(w)
+  .replace(/coes\b/g, "ciones").replace(/cao\b/g, "cion").replace(/sao\b/g, "sion").replace(/oes\b/g, "ones").replace(/ao\b/g, "on")
+  .replace(/dade(s?)\b/g, "dad$1").replace(/vel\b/g, "ble").replace(/veis\b/g, "bles")
+  .replace(/lh/g, "ll").replace(/nh/g, "n").replace(/ss/g, "s").replace(/m\b/g, "n").replace(/ou/g, "o").replace(/ei/g, "e");
+function distancia(a, b) {
+  const fila = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let diag = fila[0];
+    fila[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const arriba = fila[j];
+      fila[j] = Math.min(fila[j] + 1, fila[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diag = arriba;
+    }
+  }
+  return fila[b.length];
+}
 export function esTransparente(pt, es) {
-  const a = normalizar(pt), b = normalizar(es);
+  if (SIEMPRE_FACILES.has(pt)) return true;
+  const a = aEspanol(pt);
+  const b = normalizar(es);
   if (!b || a === b) return true;
-  if (a.length > 5 && b.length > 5 && a.slice(0, 5) === b.slice(0, 5) && Math.abs(a.length - b.length) <= 2) return true;
-  return false;
+  const primera = b.split(/\s+/)[0];
+  return [b, primera].some((x) => distancia(a, x) <= Math.max(1, Math.floor(Math.max(a.length, x.length) * 0.25)));
 }
 
+// Traducción de una palabra. Se queda con la primera opción y la deja en minúscula y sin puntuación.
+export function limpiarTraduccion(t) {
+  t = String(t || "").trim();
+  if (!t || /MYMEMORY WARNING|INVALID|QUERY LENGTH|PLEASE SELECT/i.test(t) || t.length > 60) return "";
+  t = t.split(/\s*[,;/|]\s*|\s+-\s+/)[0].replace(/^[\s"'«“(¿¡]+|[\s"'»”).,:;!?]+$/g, "").toLowerCase();
+  return /\p{L}/u.test(t) ? t : "";
+}
 export async function traducir(palabra, red) {
-  const j = await red.json(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(palabra)}&langpair=pt%7Ces`, { intentos: 1 });
-  const t = String(j?.responseData?.translatedText || "").trim();
-  if (!t || /MYMEMORY WARNING|INVALID|QUERY LENGTH/i.test(t) || t.length > 60) return "";
-  return t.toLowerCase() === t ? t : t.charAt(0).toLowerCase() + t.slice(1);
+  const j = await red.json(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(palabra)}&langpair=pt-BR%7Ces`, { intentos: 1 });
+  return limpiarTraduccion(j?.responseData?.translatedText);
 }
 
 // Pone una nota emergente en la primera aparición de cada palabra (solo dentro del texto, nunca en etiquetas).
