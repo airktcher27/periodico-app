@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { esTransparente, limpiarTraduccion, limpiarArticulo } from "../generador/secciones/portugues.mjs";
 
 test("los cognados y los meses no se glosan", () => {
-  for (const [pt, es] of [["dezembro", "diciembre"], ["região", "región"], ["instalações", "instalaciones"], ["cidade", "ciudad"], ["possível", "posible"], ["críticas", "críticas"]]) {
+  for (const [pt, es] of [["dezembro", "diciembre"], ["região", "región"], ["instalações", "instalaciones"], ["cidade", "ciudad"], ["possível", "posible"], ["críticas", "críticas"], ["texto", "contexto"]]) {
     assert.ok(esTransparente(pt, es), `${pt} = ${es}`);
   }
   for (const [pt, es] of [["elétrico", "tranvía"], ["perícia", "destreza"], ["enchente", "inundación"], ["desabafo", "desahogo emocional"], ["prefeitura", "alcaldía"]]) {

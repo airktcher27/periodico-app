@@ -96,7 +96,8 @@ export function esTransparente(pt, es) {
   if (SIEMPRE_FACILES.has(pt)) return true;
   const a = aEspanol(pt);
   const b = normalizar(es);
-  if (!b || a === b) return true;
+  // Si la traducción contiene la palabra (texto → "contexto"), o es igual, se entiende sola.
+  if (!b || a === b || b.includes(normalizar(pt)) || b.includes(a)) return true;
   const primera = b.split(/\s+/)[0];
   return [b, primera].some((x) => distancia(a, x) <= Math.max(1, Math.floor(Math.max(a.length, x.length) * 0.25)));
 }
