@@ -4,6 +4,11 @@ name: Probar fuentes
 
 on:
   workflow_dispatch:
+    inputs:
+      sondear:
+        description: "Sondear también los feeds candidatos (pruebas/candidatos.json)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,6 +36,10 @@ jobs:
         env:
           PAIDEIA_APP_DIR: ../paideia-app
           DETALLE: "1"
+      - name: Sondear candidatos
+        if: inputs.sondear
+        working-directory: app
+        run: node pruebas/sondear.mjs pruebas/candidatos.json
       - uses: actions/upload-artifact@v6
         if: always()
         with:
