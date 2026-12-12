@@ -1,0 +1,39 @@
+# Prueba a mano las fuentes de verdad (clima, OpenAlex, Agência Brasil, traductor y blogs) sin tocar
+# ningún dato tuyo. Deja un EPUB de muestra como artefacto para revisarlo.
+name: Probar fuentes
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: app
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/paideia-app
+          path: paideia-app
+          sparse-checkout: |
+            web/js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Probar
+        working-directory: app
+        run: node pruebas/fuentes-reales.mjs muestra.epub
+        env:
+          PAIDEIA_APP_DIR: ../paideia-app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muestra
+          path: app/muestra.epub
+          if-no-files-found: ignore
+          retention-days: 3
