@@ -156,11 +156,18 @@ for _, n in ipairs({ "Periodico-2025-12-30.epub", "Periodico-2025-12-31.epub", "
 
 package.path = "plugin/periodico.koplugin/?.lua;" .. package.path
 local P = dofile("plugin/periodico.koplugin/main.lua")
-local p = P:new{ ui = { menu = { registerToMainMenu = function() end } } }
-p:init()
-
 local fallos = 0
 local function ok(cond, msg) if cond then print("ok   " .. msg) else fallos = fallos + 1 print("FALLA " .. msg) end end
+
+-- La configuración que arma la página se toma una vez y se borra.
+os.execute("mkdir -p '" .. DIR .. "/plugin'")
+local cf = io.open(DIR .. "/plugin/configuracion.json", "w")
+cf:write(encode({ dueno = "u", repo = "periodico-datos", token = "tok" })) cf:close()
+local p = P:new{ ui = { menu = { registerToMainMenu = function() end } }, path = DIR .. "/plugin" }
+p:init()
+ok(ajustes.periodico and ajustes.periodico.token == "tok" and ajustes.periodico.dueno == "u", "toma el usuario y el token de configuracion.json")
+ok(io.open(DIR .. "/plugin/configuracion.json") == nil, "borra configuracion.json después de leerlo")
+ajustes.periodico = nil
 
 -- Sin configurar no pide nada.
 p:bajar(false)

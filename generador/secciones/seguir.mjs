@@ -4,6 +4,17 @@ import { esc, fechaCorta, hoyISO } from "../util.mjs";
 import { leerFeed } from "../rss.mjs";
 import { limpiarHTML, palabras, textoPlano } from "../html.mjs";
 
+// Si te dan la página y no el RSS, lo busca en sus <link rel="alternate">.
+export function descubrirFeed(html, base) {
+  for (const tag of html.match(/<link\b[^>]*>/gi) || []) {
+    if (!/rel=["']?alternate/i.test(tag) || !/type=["']?application\/(rss|atom)\+xml/i.test(tag)) continue;
+    const href = tag.match(/href=["']([^"']+)["']/i)?.[1];
+    if (href) { try { return new URL(href.replace(/&amp;/g, "&"), base).href; } catch {} }
+  }
+  return null;
+}
+const esFeed = (texto) => /<(rss|feed|rdf:RDF)[\s>]/i.test(texto.slice(0, 3000));
+
 export async function seccionSeguir({ fuentes, red, vistos, agregarImagen, porFuente = 3, total = 10, dias = 4, log = () => {} }) {
   const activas = (fuentes || []).filter((f) => f.url && !f.pausada);
   if (!activas.length) return null;
@@ -12,7 +23,13 @@ export async function seccionSeguir({ fuentes, red, vistos, agregarImagen, porFu
   const errores = [];
   for (const f of activas) {
     try {
-      const { titulo, entradas } = leerFeed(await red.texto(f.url));
+      let texto = await red.texto(f.url);
+      if (!esFeed(texto)) {
+        const otro = descubrirFeed(texto, f.url);
+        if (!otro) throw new Error("sin RSS");
+        texto = await red.texto(otro);
+      }
+      const { titulo, entradas } = leerFeed(texto);
       const nuevas = entradas.filter((e) => !vistos.has(e.id) && (!e.fecha || Date.parse(e.fecha) >= limite)).slice(0, porFuente);
       if (nuevas.length) grupos.push({ nombre: f.nombre || titulo || new URL(f.url).hostname, entradas: nuevas, completo: f.completo !== false });
     } catch {

@@ -51,6 +51,29 @@ function Periodico:ajustes()
     return a
 end
 
+local function json() return require("json") end
+
+-- La página del periódico arma el plugin con un configuracion.json (usuario, repo y token) para no
+-- tener que escribir el token en el lector. Se toma una vez y se borra.
+local CARPETA_PLUGIN = (debug.getinfo(1, "S").source or ""):match("^@(.+)/[^/]+$")
+function Periodico:tomarConfiguracion()
+    local dir = self.path or CARPETA_PLUGIN
+    if not dir then return end
+    local ruta = dir .. "/configuracion.json"
+    local f = io.open(ruta, "r")
+    if not f then return end
+    local texto = f:read("*a")
+    f:close()
+    local ok, c = pcall(json().decode, texto)
+    if ok and type(c) == "table" and type(c.dueno) == "string" and type(c.token) == "string" and c.token ~= "" then
+        local a = self:ajustes()
+        a.dueno, a.token = c.dueno, c.token
+        if type(c.repo) == "string" and c.repo ~= "" then a.repo = c.repo end
+        self:guardarAjustes(a)
+    end
+    os.remove(ruta)
+end
+
 function Periodico:guardarAjustes(a)
     G_reader_settings:saveSetting("periodico", a)
     G_reader_settings:flush()
@@ -62,7 +85,6 @@ function Periodico:configurado()
 end
 
 -- ---------- red ----------
-local function json() return require("json") end
 
 -- Pedido a la API de GitHub. destino = ruta de archivo para guardar el cuerpo (si no, se devuelve).
 function Periodico:pedir(metodo, ruta, opciones)
@@ -322,6 +344,8 @@ end
 -- ---------- menú ----------
 function Periodico:init()
     self.ui.menu:registerToMainMenu(self)
+    local okc, errc = pcall(self.tomarConfiguracion, self)
+    if not okc then logger.warn("Periódico:", errc) end
     if not Periodico.revisado then
         Periodico.revisado = true
         UIManager:scheduleIn(15, function() if NetworkMgr:isOnline() then self:quizasBajar() end end)

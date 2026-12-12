@@ -1,0 +1,63 @@
+# Periódico
+
+Tu periódico de cada mañana, armado con tus cosas y entregado como EPUB en tu lector (KOReader).
+
+Página: https://airktcher27.github.io/periodico-app/
+
+## Qué trae
+
+- **Portada**: el clima del día (lluvia por horas, temperatura a las 7, índice UV), tus cuentas regresivas de Inicio, tu viaje si hay uno cerca y avisos.
+- **Agenda**: las clases del día, las entregas y parciales que vienen (Semestre) y tus recordatorios (Notas).
+- **La semana** (domingos): lo que leíste y estudiaste, y lo que viene.
+- **Papers nuevos**: lo nuevo de las revistas y autores que sigues en Paideia (OpenAlex), con el resumen completo. Si subrayas uno en el lector, al día siguiente queda en la **bandeja de Paideia**.
+- **Un subrayado tuyo**: uno de tus subrayados de Biblioteca, de los colores que elijas. No se repite hasta que salgan todos.
+- **Leer en portugués**: un artículo reciente de Agência Brasil. Las palabras poco comunes llevan su traducción en una nota al pie (tócala en el lector).
+- **Lo que sigues**: lo nuevo de los blogs y revistas que agregues (RSS), con el texto completo cuando el blog lo publica.
+- **Repaso**: las preguntas de Paideia que te tocan hoy y las palabras que buscaste en el lector, con las respuestas al final.
+
+## Cómo funciona
+
+- **El generador** (`generador/generar.mjs`) lo corre GitHub Actions cada mañana a las 5:17 de Bogotá (y otra vez a las 6:17 por si GitHub retrasó la primera). Lee tus apps (descifra con las contraseñas que pongas como secretos), arma el EPUB y lo deja en la rama `ediciones` del repo privado `periodico-datos`. Si configuras ntfy, te avisa al celular.
+- **El plugin de KOReader** (`plugin/periodico.koplugin`) baja la edición apenas el lector tiene wifi, guarda las últimas que elijas en la carpeta `Periódico` y manda de vuelta tus subrayados del periódico y las palabras que buscas (`lector.json` en `periodico-datos`).
+- **La página** (esta app) es donde eliges qué secciones salen y cuánto traen, agregas blogs, lees la edición en el celular o el PC, bajas ediciones anteriores y bajas el plugin. Tiene los 5 estilos de tus apps (Sereno, Daylight, Panel, Gatitos y Tinta) en claro, oscuro y Negro. Tus ajustes van cifrados en `periodico-datos/datos.enc.json`, como en tus otras apps.
+
+## Ponerlo a andar (una sola vez)
+
+1. **Repo público y página**: en `periodico-app` → Settings → General, cámbialo a **público** (así Actions y Pages son gratis; tus datos quedan en `periodico-datos`, que sigue privado). Luego Settings → Pages → *Deploy from a branch* → `main` / raíz.
+2. **Token de la página**: un token *fine-grained* con acceso a `periodico-datos` y `periodico-app`, y los permisos **Contents: Read and write** y **Actions: Read and write**. Abre la página, toca **Conectar**, pégalo y crea la contraseña de cifrado del Periódico.
+3. **Secretos del generador**: en `periodico-app` → Settings → Secrets and variables → Actions:
+   - `PERIODICO_TOKEN`: un token *fine-grained* con **Contents: Read** en `semestre-datos`, `notas-datos`, `biblioteca-datos`, `viaje-datos` e `inicio-datos`, y **Contents: Read and write** en `paideia-datos` (para la bandeja) y `periodico-datos`.
+   - `PERIODICO_CLAVE`: la contraseña de cifrado del Periódico.
+   - `SEMESTRE_CLAVE`, `NOTAS_CLAVE`, `BIBLIOTECA_CLAVE`, `PAIDEIA_CLAVE`, `VIAJE_CLAVE`, `INICIO_CLAVE`: la contraseña de cada app. Si falta una, su sección no sale y la portada te lo dice.
+4. **Probar**: en la página toca **Hacer la de hoy**. En unos minutos aparece la edición; toca **Leer aquí** para verla.
+5. **Plugin**: en la página, pestaña **Lector**, sigue los pasos. Crea un token aparte solo para el lector (acceso solo a `periodico-datos`, **Contents: Read and write**), pégalo y toca **Bajar el plugin**: el zip ya lleva tu usuario y ese token, así no tienes que escribirlo en el lector. Descomprímelo en `applications/koreader/plugins/` del PocketBook y reinicia KOReader. Borra el zip del computador después.
+6. **Aviso al celular** (opcional): en Ajustes → ntfy, genera un tema o usa el de Vigía.
+
+## En el lector
+
+En **🛠 Herramientas → Más herramientas → Periódico**:
+- **Abrir el de hoy** y **Bajar ahora**.
+- **Mandar subrayados y palabras** (también se mandan solos al cerrar un periódico y antes de cada descarga).
+- Bajar solo con wifi (activado), abrirlo apenas llegue, y cuántas ediciones guardar en el lector.
+- **Configurar**: usuario, repo, token y carpeta, por si no usaste el zip de la página.
+
+## Privacidad
+
+El registro de cada ronda de Actions es público, así que el generador solo escribe cuántas cosas salieron (secciones, papers, imágenes), nunca títulos, nombres ni textos. Todo lo que arma va al repo privado `periodico-datos`. Los secretos solo los usa el generador. El token del lector solo puede tocar `periodico-datos`.
+
+## Desarrollo
+
+- `npm test` corre las pruebas del generador (necesita una copia de `paideia-app` en `PAIDEIA_APP_DIR`).
+- `luajit pruebas/plugin_prueba.lua` prueba el plugin con un KOReader simulado.
+- `js/comun/` es el módulo de sincronización compartido con tus otras apps: no lo edites aquí.
+
+## Créditos
+
+- Lista de frecuencia del portugués: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (Hermit Dave), licencia CC BY-SA 4.0, a partir de OpenSubtitles.
+- Artículos en portugués: [Agência Brasil](https://agenciabrasil.ebc.com.br/) (EBC), con atribución, como pide su licencia.
+- Papers: [OpenAlex](https://openalex.org/). Clima y ciudades: [Open-Meteo](https://open-meteo.com/). Traducciones: [MyMemory](https://mymemory.translated.net/).
+- Gatos de Gatitos y Tinta: stickers de uso libre (ver `img/gatos/LEEME.md`).
+
+## Versiones
+
+- **0.1.0**: primera versión. Generador con 9 secciones, plugin de KOReader con ida y vuelta (subrayados a Paideia, palabras al repaso) y página con los 5 estilos.

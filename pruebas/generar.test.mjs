@@ -47,6 +47,8 @@ async function montar() {
     "u/periodico-datos@main:datos.enc.json": await cifrar("c-per", { records: [
       R("ajustes", "general", { titulo: "El Periódico de prueba", ntfyTema: "tema-prueba" }),
       R("fuentes", "b1", { url: "https://blog.ejemplo/feed", nombre: "Un blog" }),
+      R("fuentes", "b2", { url: "https://otro.ejemplo/", nombre: "Otro blog", completo: false }),
+      R("fuentes", "b3", { url: "https://pausado.ejemplo/feed", nombre: "Pausado", pausada: true }),
     ] }),
     "u/periodico-datos@main:lector.json": JSON.stringify({ v: 1, subrayados: [{ edicion: "2026-12-11", texto: "las relaciones adultas reproducen", color: "yellow" }, { edicion: "2026-12-11", texto: "algo que no es de un paper" }],
       vocabulario: [{ palabra: "saudade", libro: "Um livro", vence: 1, antes: "sentia uma ", despues: " enorme" }, { palabra: "futuro", libro: "Otro", vence: 99999999999 }] }),
@@ -65,6 +67,9 @@ async function montar() {
       [/api\.open-meteo\.com/, () => ({ daily: { time: [HOY, "2026-12-13"], weather_code: [61, 3], temperature_2m_max: [19.4, 20], temperature_2m_min: [8.2, 9], precipitation_probability_max: [70, 20], precipitation_sum: [3, 0], uv_index_max: [9, 7], sunrise: [`${HOY}T05:45`, ""], sunset: [`${HOY}T17:50`, ""] }, hourly: { time: Array.from({ length: 24 }, (_, h) => `${HOY}T${String(h).padStart(2, "0")}:00`), precipitation_probability: Array.from({ length: 24 }, (_, h) => (h >= 14 && h <= 17 ? 80 : 10)), temperature_2m: Array(24).fill(12) } })],
       [/api\.mymemory\.translated\.net/, (url) => ({ responseData: { translatedText: TRADUCCIONES[new URL(url).searchParams.get("q")] || new URL(url).searchParams.get("q") } })],
       [/blog\.ejemplo\/feed/, () => atom],
+      [/otro\.ejemplo\/rss\.xml/, () => `<?xml version="1.0"?><rss version="2.0"><channel><title>Otro</title><item><guid>otro-1</guid><title>Una entrada del otro blog</title><link>https://otro.ejemplo/1</link><pubDate>Fri, 11 Dec 2026 10:00:00 GMT</pubDate><description>&lt;p&gt;El comienzo de la entrada.&lt;/p&gt;</description></item></channel></rss>`],
+      [/otro\.ejemplo\/$/, () => `<!doctype html><html><head><link rel="alternate" type="application/rss+xml" title="RSS" href="/rss.xml"></head><body>Hola</body></html>`],
+      [/pausado\.ejemplo/, () => { throw new Error("no debía pedirse"); }],
       [/ntfy\.sh/, (url, op) => { ntfy.push(JSON.parse(op.body)); return {}; }],
     ],
   });
@@ -108,6 +113,8 @@ test("arma la edición entera y la deja en la rama ediciones", { skip: !existsSy
   assert.match(texto, /<strong lang="pt-BR">estiagem<\/strong>: sequía/);
   assert.doesNotMatch(texto, /Leia também|Logo Agência/);
   assert.match(texto, /Sobre la memoria &amp; el olvido/);
+  assert.match(texto, /Una entrada del otro blog/, "encuentra el RSS desde la página del blog");
+  assert.doesNotMatch(texto, /Pausado/);
   assert.doesNotMatch(texto, /alert\(1\)/);
   assert.match(texto, /¿Qué mide la Situación Extraña\?/);
   assert.match(texto, /saudade/);

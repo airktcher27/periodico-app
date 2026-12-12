@@ -130,6 +130,7 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
   }
   const rehecha = estado.ultima === hoy;
   const avisos = [];
+  const fuentesFallaron = [];
   const falta = (app, seccion) => avisos.push(`Falta la contraseña de ${app} en los secretos del repo: ${seccion} no salió.`);
   const intentar = async (nombre, fn) => {
     try { return await fn(); } catch (e) {
@@ -253,6 +254,7 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
     const r = await intentar("Lo que sigues", () => seccionSeguir({ fuentes: cfg.fuentes, red, vistos: conjunto("seguir", 4000), agregarImagen, total: cfg.seguirMax, log }));
     if (r?.cuerpo) caps.push({ id: "seguir", titulo: "Lo que sigues", cuerpo: r.cuerpo, resumen: r.resumen });
     if (r) agregarA("seguir", r.salieron, 4000);
+    if (r?.errores?.length) fuentesFallaron.push(...r.errores);
   }
   if (on.repaso) {
     const paideia = P && d ? await intentar("El repaso", async () => preguntasPaideia(d, P.estudio, ahora, cfg.repasoMax)) : null;
@@ -286,7 +288,7 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
   const nombre = `Periodico-${hoy}.epub`;
   const anteriores = (await rama.lista()).filter((a) => /^ediciones\/Periodico-\d{4}-\d{2}-\d{2}\.epub$/.test(a.path) && !a.path.endsWith(nombre))
     .sort((a, b) => b.path.localeCompare(a.path)).slice(0, Math.max(0, cfg.guardar - 1));
-  const hoyJson = { fecha: hoy, numero, nombre, titulo, bytes: epub.length, sha: huella(Buffer.from(epub)), secciones: caps.map((c) => ({ id: c.id, titulo: c.titulo, resumen: c.resumen || "" })), hecho: ahora.toISOString(), pedido: env.PERIODICO_PEDIDO || "", version: VERSION };
+  const hoyJson = { fecha: hoy, numero, nombre, titulo, bytes: epub.length, sha: huella(Buffer.from(epub)), secciones: caps.map((c) => ({ id: c.id, titulo: c.titulo, resumen: c.resumen || "" })), hecho: ahora.toISOString(), pedido: env.PERIODICO_PEDIDO || "", version: VERSION, avisos, fuentesFallaron };
   nuevoEstado.ultima = hoy;
   nuevoEstado.numero = numero;
   nuevoEstado.ediciones = Object.fromEntries(Object.entries({ ...(estado.ediciones || {}), [hoy]: meta }).sort(([a], [b]) => b.localeCompare(a)).slice(0, 21));
