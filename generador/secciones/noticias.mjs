@@ -126,8 +126,9 @@ export function lasMasCubiertas(notas, { vistos = new Set(), cuantas = 2 } = {})
   return grupos.filter((g) => g.notas.some((n) => !n.agregador)).sort((a, b) => b.puntos - a.puntos || b.nueva - a.nueva).slice(0, cuantas);
 }
 
-// La nota que se muestra: la de un medio (no el agregador) con más texto.
-const principal = (g) => [...g.notas].filter((n) => !n.agregador).sort((a, b) => palabras(b.html) - palabras(a.html))[0];
+// La nota que se muestra: la de un medio (no el agregador) con más texto; un video va al final.
+const largo = (n) => palabras(n.html) - (/\/videos?\//.test(n.enlace) ? 10000 : 0);
+const principal = (g) => [...g.notas].filter((n) => !n.agregador).sort((a, b) => largo(b) - largo(a))[0];
 
 export function htmlNoticias({ titulo, grupos, agregarImagen, maxPalabras = 600 }) {
   const p = [`<h1>${esc(titulo)}</h1>`];
