@@ -36,6 +36,10 @@ jobs:
         env:
           PAIDEIA_APP_DIR: ../paideia-app
           DETALLE: "1"
+      - name: Volcar notas de noticias
+        if: inputs.sondear
+        working-directory: app
+        run: node pruebas/volcar-notas.mjs
       - name: Sondear candidatos
         if: inputs.sondear
         working-directory: app
