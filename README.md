@@ -64,4 +64,5 @@ El registro de cada ronda de Actions es público, así que el generador solo esc
 - **0.2.0**: secciones Colombia y El mundo; games y anime en «Leer en portugués»; periódicos sugeridos en «Lo que sigues».
 - **0.2.1**: fuentes sugeridas por interés (psicología, forense, psicoanálisis, datos y Python, filosofía y política, cine, juegos de PC, anime, producción musical y portugués), todas con el feed comprobado.
 - **0.2.2**: «Bajar el plugin» vuelve a funcionar (faltaba .nojekyll y GitHub Pages no publicaba _meta.lua); si falla, dice qué archivo.
+- **0.2.3**: «Lo que sigues» separado por fuente, cada una con su entrada en el índice del EPUB y en la portada.
 - **0.1.0**: primera versión. Generador con 9 secciones, plugin de KOReader con ida y vuelta (subrayados a Paideia, palabras al repaso) y página con los 5 estilos.

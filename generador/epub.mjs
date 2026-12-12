@@ -78,6 +78,8 @@ h1, h2, h3 { font-family: sans-serif; line-height: 1.2; page-break-after: avoid;
 h1 { font-size: 1.5em; margin: 0.6em 0 0.3em; border-bottom: 2px solid #222; padding-bottom: 0.2em; }
 h2 { font-size: 1.2em; margin: 1.2em 0 0.3em; }
 h3 { font-size: 1.05em; margin: 1em 0 0.2em; }
+h2.fuente { page-break-before: always; font-size: 1.3em; border-bottom: 1px solid #222; padding-bottom: 0.15em; }
+h1 + h2.fuente { page-break-before: avoid; }
 p { margin: 0.35em 0; text-align: justify; }
 .antetitulo { font-family: sans-serif; font-size: 0.75em; letter-spacing: 0.12em; text-transform: uppercase; color: #666; margin: 0.8em 0 0; }
 .dato { font-family: sans-serif; font-size: 0.85em; color: #555; margin: 0.15em 0 0.5em; text-align: left; }
@@ -121,7 +123,7 @@ ${cuerpo}
 
 const TIPOS_IMG = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", svg: "image/svg+xml" };
 
-// libro: { id, titulo, autor, fecha (ISO), idioma, capitulos: [{ id, titulo, cuerpo (XHTML), idioma?, enIndice? }],
+// libro: { id, titulo, autor, fecha (ISO), idioma, capitulos: [{ id, titulo, cuerpo (XHTML), idioma?, enIndice?, sub?: [{ titulo, ancla }] }],
 //          imagenes: [{ nombre: "img/x.jpg", bytes }] }
 export function armarEpub(libro, ahora = new Date()) {
   const modificado = ahora.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -152,14 +154,23 @@ ${caps.map((c) => `<itemref idref="${c.id}"/>`).join("\n")}
 </spine>
 </package>`;
   const nav = xhtml("Contenido", `<nav epub:type="toc" id="toc"><h1>Contenido</h1><ol>
-${enIndice.map((c) => `<li><a href="${c.archivo}">${esc(c.titulo)}</a></li>`).join("\n")}
+${enIndice.map((c) => `<li><a href="${c.archivo}">${esc(c.titulo)}</a>${c.sub?.length ? `<ol>${c.sub.map((x) => `<li><a href="${c.archivo}#${x.ancla}">${esc(x.titulo)}</a></li>`).join("")}</ol>` : ""}</li>`).join("\n")}
 </ol></nav>`);
   const ncx = `<?xml version="1.0" encoding="utf-8"?>
 <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
-<head><meta name="dtb:uid" content="${esc(libro.id)}"/><meta name="dtb:depth" content="1"/></head>
+<head><meta name="dtb:uid" content="${esc(libro.id)}"/><meta name="dtb:depth" content="${enIndice.some((c) => c.sub?.length) ? 2 : 1}"/></head>
 <docTitle><text>${esc(libro.titulo)}</text></docTitle>
 <navMap>
-${enIndice.map((c, i) => `<navPoint id="n${i + 1}" playOrder="${i + 1}"><navLabel><text>${esc(c.titulo)}</text></navLabel><content src="${c.archivo}"/></navPoint>`).join("\n")}
+${(() => {
+  let orden = 0;
+  const punto = (titulo, src, hijos = "") => { orden++; return `<navPoint id="n${orden}" playOrder="${orden}"><navLabel><text>${esc(titulo)}</text></navLabel><content src="${src}"/>${hijos}</navPoint>`; };
+  return enIndice.map((c) => {
+    const yo = orden + 1;
+    orden++;
+    const hijos = (c.sub || []).map((x) => punto(x.titulo, `${c.archivo}#${x.ancla}`)).join("");
+    return `<navPoint id="n${yo}" playOrder="${yo}"><navLabel><text>${esc(c.titulo)}</text></navLabel><content src="${c.archivo}"/>${hijos}</navPoint>`;
+  }).join("\n");
+})()}
 </navMap>
 </ncx>`;
   const contenedor = `<?xml version="1.0" encoding="utf-8"?>

@@ -132,6 +132,19 @@ test("arma la edición entera y la deja en la rama ediciones", { skip: !existsSy
   assert.doesNotMatch(texto, /Leia também|Logo Agência/);
   assert.match(texto, /Sobre la memoria &amp; el olvido/);
   assert.match(texto, /Una entrada del otro blog/, "encuentra el RSS desde la página del blog");
+  // «Lo que sigues» va separado por fuente, cada una con su entrada en el índice.
+  const nav = z.find((x) => x.nombre === "OEBPS/nav.xhtml").datos.toString("utf8");
+  const ncx = z.find((x) => x.nombre === "OEBPS/toc.ncx").datos.toString("utf8");
+  const seguir = z.find((x) => /OEBPS\/c\d\d-seguir\.xhtml$/.test(x.nombre));
+  const archivoSeguir = seguir.nombre.replace("OEBPS/", "");
+  for (const [n, nombre] of [[1, "Un blog"], [2, "Otro blog"]]) {
+    assert.match(nav, new RegExp(`<a href="${archivoSeguir}#fuente${n}">${nombre} \\(1\\)</a>`), `índice: ${nombre}`);
+    assert.match(ncx, new RegExp(`<text>${nombre} \\(1\\)</text></navLabel><content src="${archivoSeguir}#fuente${n}"/>`));
+    assert.match(seguir.datos.toString("utf8"), new RegExp(`<h2 class="fuente" id="fuente${n}">${nombre}</h2>`));
+  }
+  assert.match(ncx, /dtb:depth" content="2"/);
+  const ordenes = [...ncx.matchAll(/playOrder="(\d+)"/g)].map((m) => Number(m[1]));
+  assert.deepEqual(ordenes, ordenes.map((_, i) => i + 1), "playOrder seguido y sin repetir");
   assert.doesNotMatch(texto, /Pausado/);
   assert.doesNotMatch(texto, /alert\(1\)/);
   assert.match(texto, /¿Qué mide la Situación Extraña\?/);

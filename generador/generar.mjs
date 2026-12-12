@@ -27,7 +27,7 @@ import { resumenSemana, htmlSemana } from "./secciones/semana.mjs";
 import { subrayadosNuevos, papersSubrayados, recursosParaPaideia, vocabulario } from "./secciones/lector.mjs";
 import { runSync } from "../js/comun/sync.js";
 
-export const VERSION = "0.2.2";
+export const VERSION = "0.2.3";
 
 export const AJUSTES = () => ({
   titulo: "El Periódico",
@@ -265,7 +265,7 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
   }
   if (on.seguir && cfg.fuentes.length) {
     const r = await intentar("Lo que sigues", () => seccionSeguir({ fuentes: cfg.fuentes, red, vistos: conjunto("seguir", 4000), agregarImagen, total: cfg.seguirMax, log }));
-    if (r?.cuerpo) caps.push({ id: "seguir", titulo: "Lo que sigues", cuerpo: r.cuerpo, resumen: r.resumen });
+    if (r?.cuerpo) caps.push({ id: "seguir", titulo: "Lo que sigues", cuerpo: r.cuerpo, resumen: r.resumen, sub: r.sub });
     if (r) agregarA("seguir", r.salieron, 4000);
     if (r?.errores?.length) fuentesFallaron.push(...r.errores);
   }
@@ -285,7 +285,7 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
   const clima = await intentar("El clima", async () => leerClima(await red.json(urlClima(cfg.ciudad)), hoy));
   if (alPaideia.length) avisos.unshift(`Mandé a la bandeja de Paideia ${plural(alPaideia.length, "paper")} que subrayaste.`);
   const todos = [{ id: "portada", titulo: "Portada" }, ...caps];
-  const indice = caps.filter((c) => c.id !== "respuestas").map((c) => ({ titulo: c.titulo, resumen: c.resumen, archivo: archivoDe(todos, c.id) }));
+  const indice = caps.filter((c) => c.id !== "respuestas").map((c) => ({ titulo: c.titulo, resumen: c.resumen, archivo: archivoDe(todos, c.id), sub: (c.sub || []).map((x) => ({ titulo: x.titulo, archivo: `${archivoDe(todos, c.id)}#${x.ancla}` })) }));
   todos[0].cuerpo = portada({ titulo: cfg.titulo, hoy, ahora, numero, clima, ciudad: cfg.ciudad.nombre, cuentasLista: cuentas(regInicio, hoy), viajeInfo: viaje(regViaje, hoy), indice, avisos });
 
   // Enlaces entre capítulos e imágenes.

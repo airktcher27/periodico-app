@@ -40,8 +40,13 @@ export async function seccionSeguir({ fuentes, red, vistos, agregarImagen, porFu
   let quedan = total;
   const p = [`<h1>Lo que sigues</h1>`];
   const salieron = [];
+  const sub = []; // una entrada del índice por fuente
   for (const g of grupos) {
     if (quedan <= 0) break;
+    const ancla = `fuente${sub.length + 1}`;
+    const cuantas = Math.min(g.entradas.length, quedan);
+    sub.push({ titulo: g.nombre, ancla });
+    p.push(`<h2 class="fuente" id="${ancla}">${esc(g.nombre)}</h2>`);
     for (const e of g.entradas) {
       if (quedan-- <= 0) break;
       let imagenes = 0;
@@ -50,15 +55,16 @@ export async function seccionSeguir({ fuentes, red, vistos, agregarImagen, porFu
         imagen: (url) => (g.completo && imagenes < 4 && !/pixel|feeds\.|tracking|1x1|gravatar|emoji/i.test(url) ? (imagenes++, agregarImagen(url)) : null),
       });
       const corto = palabras(cuerpo) < 120 || !e.completo;
-      p.push(`<p class="antetitulo">${esc(g.nombre)}</p><h2>${esc(e.titulo || "Sin título")}</h2>`);
+      p.push(`<h3>${esc(e.titulo || "Sin título")}</h3>`);
       p.push(`<p class="dato">${esc([e.autor, e.fecha ? fechaCorta(hoyISO(new Date(e.fecha))) : "", `${palabras(cuerpo)} palabras`].filter(Boolean).join(" · "))}</p>`);
       p.push(`<div class="articulo">${cuerpo || `<p>${esc(textoPlano(e.resumen).slice(0, 600))}</p>`}</div>`);
       if (corto && e.enlace) p.push(`<p class="nota">El feed solo trae un adelanto. Completo en: ${esc(e.enlace)}</p>`);
       p.push(`<hr/>`);
       salieron.push(e.id);
     }
+    sub[sub.length - 1].titulo = `${g.nombre} (${cuantas})`;
   }
   if (!salieron.length) return errores.length ? { cuerpo: null, salieron, errores } : null;
   if (errores.length) p.push(`<p class="nota">No respondieron: ${esc(errores.join(", "))}.</p>`);
-  return { cuerpo: p.join("\n"), salieron, errores, resumen: `${salieron.length} ${salieron.length === 1 ? "entrada" : "entradas"}` };
+  return { cuerpo: p.join("\n"), salieron, errores, sub, resumen: `${salieron.length} ${salieron.length === 1 ? "entrada" : "entradas"}` };
 }

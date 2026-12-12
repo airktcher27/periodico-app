@@ -84,7 +84,7 @@ export function portada({ titulo, hoy, ahora, numero, clima, ciudad, cuentasList
   for (const c of cuentasLista || []) recuadro.push(`<li>${c.dias === 0 ? "Hoy" : c.dias === 1 ? "Mañana" : `Faltan ${c.dias} días`}: ${esc(c.nombre)}.</li>`);
   if (recuadro.length) p.push(`<p class="antetitulo">Cuenta regresiva</p><ul>${recuadro.join("")}</ul>`);
   if (indice?.length) {
-    p.push(`<p class="antetitulo">En esta edición</p><ul>${indice.map((x) => `<li><a href="${x.archivo}">${esc(x.titulo)}</a>${x.resumen ? ` · ${esc(x.resumen)}` : ""}</li>`).join("")}</ul>`);
+    p.push(`<p class="antetitulo">En esta edición</p><ul>${indice.map((x) => `<li><a href="${x.archivo}">${esc(x.titulo)}</a>${x.resumen ? ` · ${esc(x.resumen)}` : ""}${x.sub?.length ? `<br/>${x.sub.map((y) => `<a href="${y.archivo}">${esc(y.titulo)}</a>`).join(" · ")}` : ""}</li>`).join("")}</ul>`);
   }
   if (avisos?.length) p.push(`<p class="nota">${avisos.map(esc).join(" ")}</p>`);
   p.push(`<p class="nota">Hecho a las ${esc(horaLocal(ahora))} de Bogotá. Para mañana: ${esc(fechaLarga(sumarDias(hoy, 1), { conAnio: false }))}.</p>`);
