@@ -1,0 +1,47 @@
+// Lo que sigues: entradas nuevas de los blogs y revistas que agregues (RSS o Atom), con el texto completo
+// cuando el feed lo trae. Cada entrada sale una sola vez.
+import { esc, fechaCorta, hoyISO } from "../util.mjs";
+import { leerFeed } from "../rss.mjs";
+import { limpiarHTML, palabras, textoPlano } from "../html.mjs";
+
+export async function seccionSeguir({ fuentes, red, vistos, agregarImagen, porFuente = 3, total = 10, dias = 4, log = () => {} }) {
+  const activas = (fuentes || []).filter((f) => f.url && !f.pausada);
+  if (!activas.length) return null;
+  const limite = Date.now() - dias * 864e5;
+  const grupos = [];
+  const errores = [];
+  for (const f of activas) {
+    try {
+      const { titulo, entradas } = leerFeed(await red.texto(f.url));
+      const nuevas = entradas.filter((e) => !vistos.has(e.id) && (!e.fecha || Date.parse(e.fecha) >= limite)).slice(0, porFuente);
+      if (nuevas.length) grupos.push({ nombre: f.nombre || titulo || new URL(f.url).hostname, entradas: nuevas, completo: f.completo !== false });
+    } catch {
+      errores.push(f.nombre || "una fuente");
+      log("lo que sigues: una fuente no respondió");
+    }
+  }
+  let quedan = total;
+  const p = [`<h1>Lo que sigues</h1>`];
+  const salieron = [];
+  for (const g of grupos) {
+    if (quedan <= 0) break;
+    for (const e of g.entradas) {
+      if (quedan-- <= 0) break;
+      let imagenes = 0;
+      const cuerpo = limpiarHTML(e.html || e.resumen, {
+        base: e.enlace,
+        imagen: (url) => (g.completo && imagenes < 4 && !/pixel|feeds\.|tracking|1x1|gravatar|emoji/i.test(url) ? (imagenes++, agregarImagen(url)) : null),
+      });
+      const corto = palabras(cuerpo) < 120 || !e.completo;
+      p.push(`<p class="antetitulo">${esc(g.nombre)}</p><h2>${esc(e.titulo || "Sin título")}</h2>`);
+      p.push(`<p class="dato">${esc([e.autor, e.fecha ? fechaCorta(hoyISO(new Date(e.fecha))) : "", `${palabras(cuerpo)} palabras`].filter(Boolean).join(" · "))}</p>`);
+      p.push(`<div class="articulo">${cuerpo || `<p>${esc(textoPlano(e.resumen).slice(0, 600))}</p>`}</div>`);
+      if (corto && e.enlace) p.push(`<p class="nota">El feed solo trae un adelanto. Completo en: ${esc(e.enlace)}</p>`);
+      p.push(`<hr/>`);
+      salieron.push(e.id);
+    }
+  }
+  if (!salieron.length) return errores.length ? { cuerpo: null, salieron, errores } : null;
+  if (errores.length) p.push(`<p class="nota">No respondieron: ${esc(errores.join(", "))}.</p>`);
+  return { cuerpo: p.join("\n"), salieron, errores, resumen: `${salieron.length} ${salieron.length === 1 ? "entrada" : "entradas"}` };
+}

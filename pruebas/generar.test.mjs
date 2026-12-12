@@ -1,0 +1,163 @@
+// Prueba de punta a punta: datos cifrados de mentira → EPUB en la rama "ediciones" → paper subrayado en Paideia.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { crearFalso, cifrar, deszip, bienFormado } from "./falso.mjs";
+import { ejecutar } from "../generador/generar.mjs";
+import { deriveKey, decryptJson } from "../js/comun/crypto.js";
+
+const PAIDEIA = resolve(process.env.PAIDEIA_APP_DIR || "../paideia-app");
+const HOY = "2026-12-12"; // sábado
+const R = (col, id, x) => ({ col, id, updatedAt: 1, dev: "prueba", deleted: false, ...x });
+const palabrasPt = "O Ministério da Saúde anunciou nesta sexta-feira uma nova campanha de vacinação contra a gripe nas escolas públicas do país. Segundo os especialistas, a quarentena preventiva não será necessária, mas a vigilância epidemiológica continuará reforçada nos próximos meses, sobretudo nas regiões mais afetadas pela estiagem.";
+const articulo = `<p><img src="https://agenciabrasil.ebc.com.br/logo.png" alt="Logo Agência Brasil"/></p>${Array.from({ length: 9 }, (_, i) => `<p>${palabrasPt} Parágrafo ${i + 1} &amp; mais <strong>destaque</strong>.</p>`).join("")}<p><img src="https://imagens.ebc.com.br/foto.jpg" alt="Foto"/></p><p>Leia também: outra notícia</p><p>Edição: Fulano</p>`;
+const rss = `<?xml version="1.0"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Feed</title>
+<item><title>Campanha de vacinação nas escolas</title><link>https://agenciabrasil.ebc.com.br/saude/noticia/1</link><guid>1712055</guid><pubDate>Fri, 11 Dec 2026 17:07:00 -0300</pubDate><dc:creator>Agência Brasil</dc:creator><description><![CDATA[${articulo}]]></description><imagem-destaque>https://imagens.ebc.com.br/destaque.jpg</imagem-destaque></item>
+</channel></rss>`;
+const atom = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Un blog</title>
+<entry><id>tag:blog,1</id><title>Sobre la memoria &amp; el olvido</title><link rel="alternate" href="https://blog.ejemplo/1"/><published>2026-12-11T12:00:00Z</published><author><name>Autora</name></author><content type="html">&lt;p&gt;Un texto largo sobre la memoria. ${"Palabras de relleno para que sea un artículo completo. ".repeat(30)}&lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;</content></entry>
+</feed>`;
+const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+const TRADUCCIONES = { quarentena: "cuarentena", estiagem: "sequía", vigilância: "vigilancia", sobretudo: "sobre todo", afetadas: "afectadas", reforçada: "reforzada", preventiva: "preventiva", especialistas: "especialistas", campanha: "campaña" };
+
+async function montar() {
+  const dia = new Date(`${HOY}T12:00:00Z`).getUTCDay();
+  const archivos = {
+    "u/semestre-datos@main:datos.enc.json": await cifrar("c-sem", { records: [
+      R("semestres", "s1", { nombre: "2026-2", orden: 0 }),
+      R("materias", "m1", { semestreId: "s1", nombre: "Psicología social", color: "#f00" }),
+      R("horario", "b1", { semestreId: "s1", dia, inicio: "07:00", fin: "09:00", materiaId: "m1", tipo: "clase" }),
+      R("tareas", "t1", { titulo: "Leer capítulo 3", fecha: "2026-12-10", destino: { tipo: "materia", id: "m1", semestreId: "s1" } }),
+      R("tareas", "t2", { titulo: "Ensayo <final>", fecha: HOY, hora: "18:00", destino: { tipo: "bandeja" } }),
+      R("tareas", "t3", { titulo: "Parcial 2", fecha: "2026-12-15", evaluacion: { tipo: "parcial" }, destino: { tipo: "materia", id: "m1", semestreId: "s1" } }),
+      R("tareas", "t4", { titulo: "Ya hecha", fecha: HOY, hecha: true }),
+    ] }),
+    "u/notas-datos@main:datos.enc.json": await cifrar("c-notas", { records: [R("notas", "n1", { md: "# Llamar a la EPS\nhoy", recordatorio: { fecha: HOY, hora: "10:00" } })] }),
+    "u/inicio-datos@main:datos.enc.json": await cifrar("c-ini", { records: [R("cuentas", "k1", { nombre: "Fin de semestre", fecha: "2026-12-22" })] }),
+    "u/viaje-datos@main:datos.enc.json": await cifrar("c-via", { records: [R("viajes", "v1", { nombre: "Cusco", inicio: "2027-01-02", fin: "2027-01-10" })] }),
+    "u/biblioteca-datos@main:inventario.enc.json": await cifrar("c-bib", { inventario: {
+      archivos: [{ huella: "h1", archivo: "Lecturas/Psicología social -- David Myers.epub", metadatos: { titulo: "Psicología social", autores: ["David Myers"] } }],
+      subrayados: { h1: [{ t: "La conformidad es un cambio de conducta o creencia a fin de coincidir con los demás & no destacar.", c: "purple", p: 12, cap: "Capítulo 6", n: "ver Asch" }, { t: "corto", c: "purple" }, { t: "Una definición amarilla que no entra porque no es de los colores elegidos.", c: "yellow" }] },
+    } }),
+    "u/paideia-datos@main:datos.enc.json": await cifrar("c-pai", { records: [
+      R("ajustes", "general", { seguir: [{ id: "f1", tipo: "tema", valor: "apego adulto", nombre: "Apego adulto", area: "psico" }], nuevasPorDia: 5 }),
+      R("tarjetas", "t1", { frente: "¿Qué mide la Situación Extraña?", reverso: "La calidad del apego\n\nen la infancia.", tipo: "pregunta", creada: 1 }),
+    ] }),
+    "u/periodico-datos@main:datos.enc.json": await cifrar("c-per", { records: [
+      R("ajustes", "general", { titulo: "El Periódico de prueba", ntfyTema: "tema-prueba" }),
+      R("fuentes", "b1", { url: "https://blog.ejemplo/feed", nombre: "Un blog" }),
+    ] }),
+    "u/periodico-datos@main:lector.json": JSON.stringify({ v: 1, subrayados: [{ edicion: "2026-12-11", texto: "las relaciones adultas reproducen", color: "yellow" }, { edicion: "2026-12-11", texto: "algo que no es de un paper" }],
+      vocabulario: [{ palabra: "saudade", libro: "Um livro", vence: 1, antes: "sentia uma ", despues: " enorme" }, { palabra: "futuro", libro: "Otro", vence: 99999999999 }] }),
+    "u/periodico-datos@ediciones:estado.json": JSON.stringify({ numero: 7, ultima: "2026-12-11", papers: ["oa-W1"], ediciones: { "2026-12-11": { papers: [{ id: "oa-W1", titulo: "Attachment in adulthood", autor: "Ana", anio: "2026", url: "https://doi.org/10.1/x", doi: "10.1/x", area: "psico", resumen: "We show that las relaciones adultas reproducen early patterns." }] } } }),
+  };
+  const ntfy = [];
+  const falso = crearFalso({
+    archivos,
+    web: [
+      [/api\.openalex\.org\/works/, () => ({ results: [
+        { id: "https://openalex.org/W2", display_name: "Adult attachment and <i>memory</i>", publication_date: "2026-12-10", authorships: [{ author: { display_name: "Rosa Pérez" } }], primary_location: { source: { display_name: "J. Psych" } }, open_access: { is_oa: true, oa_url: "https://x.org/p.pdf" }, doi: "https://doi.org/10.2/y", type: "article", abstract_inverted_index: { Attachment: [0], shapes: [1], memory: [2], "&": [3], recall: [4] } },
+        { id: "https://openalex.org/W1", display_name: "Attachment in adulthood", publication_date: "2026-12-09", authorships: [], type: "article" },
+      ] })],
+      [/agenciabrasil\.ebc\.com\.br\/rss\//, () => rss],
+      [/\.(jpg|png)$/, () => JPG],
+      [/api\.open-meteo\.com/, () => ({ daily: { time: [HOY, "2026-12-13"], weather_code: [61, 3], temperature_2m_max: [19.4, 20], temperature_2m_min: [8.2, 9], precipitation_probability_max: [70, 20], precipitation_sum: [3, 0], uv_index_max: [9, 7], sunrise: [`${HOY}T05:45`, ""], sunset: [`${HOY}T17:50`, ""] }, hourly: { time: Array.from({ length: 24 }, (_, h) => `${HOY}T${String(h).padStart(2, "0")}:00`), precipitation_probability: Array.from({ length: 24 }, (_, h) => (h >= 14 && h <= 17 ? 80 : 10)), temperature_2m: Array(24).fill(12) } })],
+      [/api\.mymemory\.translated\.net/, (url) => ({ responseData: { translatedText: TRADUCCIONES[new URL(url).searchParams.get("q")] || new URL(url).searchParams.get("q") } })],
+      [/blog\.ejemplo\/feed/, () => atom],
+      [/ntfy\.sh/, (url, op) => { ntfy.push(JSON.parse(op.body)); return {}; }],
+    ],
+  });
+  const env = {
+    PERIODICO_TOKEN: "tok", PERIODICO_DUENO: "u", PERIODICO_FECHA: HOY,
+    SEMESTRE_CLAVE: "c-sem", NOTAS_CLAVE: "c-notas", INICIO_CLAVE: "c-ini", VIAJE_CLAVE: "c-via", BIBLIOTECA_CLAVE: "c-bib", PAIDEIA_CLAVE: "c-pai", PERIODICO_CLAVE: "c-per",
+  };
+  return { falso, env, ntfy };
+}
+
+test("arma la edición entera y la deja en la rama ediciones", { skip: !existsSync(`${PAIDEIA}/web/js/novedades.js`) && "falta paideia-app al lado" }, async () => {
+  const { falso, env, ntfy } = await montar();
+  const logs = [];
+  const r = await ejecutar({ env, ahora: new Date(`${HOY}T10:00:00Z`), fetchFn: falso.fetchFn, log: (m) => logs.push(m), paideiaDir: PAIDEIA });
+  assert.equal(r.hecho, true, logs.join("\n"));
+  assert.equal(r.numero, 8);
+  assert.deepEqual(r.avisos.filter((a) => !/Paideia/.test(a)), [], "sin avisos de error");
+  for (const s of ["agenda", "papers", "subrayado", "portugues", "seguir", "repaso", "respuestas"]) assert.ok(r.secciones.includes(s), `falta ${s}: ${r.secciones}`);
+
+  // El EPUB: mimetype primero y sin comprimir; todo el XHTML bien formado.
+  const epub = falso.leer("u/periodico-datos", "ediciones", "hoy.epub");
+  if (process.env.GUARDAR_EPUB) (await import("node:fs")).writeFileSync(process.env.GUARDAR_EPUB, epub);
+  const z = deszip(epub);
+  assert.equal(z[0].nombre, "mimetype");
+  assert.equal(z[0].metodo, 0);
+  assert.equal(z[0].datos.toString(), "application/epub+zip");
+  for (const f of z.filter((x) => /\.(xhtml|opf|ncx|xml)$/.test(x.nombre))) assert.equal(bienFormado(f.datos.toString("utf8")), true, f.nombre);
+  const texto = z.filter((x) => x.nombre.endsWith(".xhtml")).map((x) => x.datos.toString("utf8")).join("\n");
+  assert.match(texto, /Psicología social/);
+  assert.match(texto, /Ensayo &lt;final&gt;/);
+  assert.match(texto, /Parcial el martes/);
+  assert.match(texto, /Llamar a la EPS/);
+  assert.match(texto, /Faltan 10 días: Fin de semestre/);
+  assert.match(texto, /Faltan 21 días para Cusco/);
+  assert.match(texto, /Lleva sombrilla: 70 % de lluvia entre las 14:00 y las 18:00/);
+  assert.match(texto, /Adult attachment and memory/);
+  assert.doesNotMatch(texto, /Attachment in adulthood<\/h2>/, "el paper de ayer no se repite");
+  assert.match(texto, /La conformidad es un cambio/);
+  assert.doesNotMatch(texto, /Una definición amarilla/);
+  assert.match(texto, /epub:type="noteref"/);
+  assert.match(texto, /<strong lang="pt-BR">estiagem<\/strong>: sequía/);
+  assert.doesNotMatch(texto, /Leia também|Logo Agência/);
+  assert.match(texto, /Sobre la memoria &amp; el olvido/);
+  assert.doesNotMatch(texto, /alert\(1\)/);
+  assert.match(texto, /¿Qué mide la Situación Extraña\?/);
+  assert.match(texto, /saudade/);
+  assert.doesNotMatch(texto, /futuro/);
+  assert.ok(z.some((x) => /^OEBPS\/img\/\d\.jpg$/.test(x.nombre)), "imágenes incluidas");
+  assert.match(texto, /href="c\d\d-respuestas\.xhtml#rp1"/);
+
+  // La ida y vuelta: el paper subrayado ayer entró a la bandeja de Paideia.
+  const archivo = JSON.parse(falso.archivos["u/paideia-datos@main:datos.enc.json"]);
+  const datos = await decryptJson(await deriveKey("c-pai", archivo.salt, archivo.iter), archivo);
+  const rec = datos.records.find((x) => x.col === "recursos");
+  assert.ok(rec, "hay un recurso nuevo en Paideia");
+  assert.equal(rec.titulo, "Attachment in adulthood");
+  assert.equal(rec.enBandeja, true);
+  assert.equal(rec.origen, "periodico");
+  assert.equal(rec.dev, "periodico");
+  assert.match(rec.motivo, /las relaciones adultas reproducen/);
+
+  // Estado, índice, aviso y registro sin datos privados.
+  const estado = JSON.parse(Buffer.from(falso.leer("u/periodico-datos", "ediciones", "estado.json")).toString());
+  assert.equal(estado.ultima, HOY);
+  assert.equal(estado.lectorProcesados.length, 2);
+  const hoyJson = JSON.parse(Buffer.from(falso.leer("u/periodico-datos", "ediciones", "hoy.json")).toString());
+  assert.equal(hoyJson.nombre, `Periodico-${HOY}.epub`);
+  assert.ok(falso.leer("u/periodico-datos", "ediciones", `ediciones/Periodico-${HOY}.epub`));
+  assert.equal(ntfy.length, 1);
+  assert.equal(ntfy[0].topic, "tema-prueba");
+  const registro = logs.join("\n");
+  for (const privado of ["Psicología", "Ensayo", "Cusco", "conformidad", "Attachment", "EPS"]) assert.ok(!registro.includes(privado), `el registro no debe decir «${privado}»`);
+
+  // Segunda corrida el mismo día: no rehace nada sin "forzar".
+  const r2 = await ejecutar({ env, ahora: new Date(`${HOY}T11:00:00Z`), fetchFn: falso.fetchFn, log: () => {}, paideiaDir: PAIDEIA });
+  assert.equal(r2.yaEstaba, true);
+  // Con "forzar" la rehace con el mismo número y sin volver a mandar al Paideia ni avisar.
+  const r3 = await ejecutar({ env: { ...env, PERIODICO_FORZAR: "1" }, ahora: new Date(`${HOY}T11:00:00Z`), fetchFn: falso.fetchFn, log: () => {}, paideiaDir: PAIDEIA });
+  assert.equal(r3.numero, 8);
+  assert.equal(ntfy.length, 1);
+});
+
+test("sin contraseñas de las apps igual sale una edición, con avisos", { skip: !existsSync(`${PAIDEIA}/web/js/novedades.js`) && "falta paideia-app al lado" }, async () => {
+  const { falso } = await montar();
+  const r = await ejecutar({ env: { PERIODICO_TOKEN: "tok", PERIODICO_DUENO: "u", PERIODICO_FECHA: HOY }, ahora: new Date(`${HOY}T10:00:00Z`), fetchFn: falso.fetchFn, log: () => {}, paideiaDir: PAIDEIA });
+  assert.equal(r.hecho, true);
+  assert.ok(r.avisos.some((a) => /Semestre/.test(a)));
+  assert.ok(r.secciones.includes("portugues"));
+});
+
+test("sin token no hace nada", async () => {
+  const logs = [];
+  const r = await ejecutar({ env: {}, log: (m) => logs.push(m) });
+  assert.equal(r.hecho, false);
+  assert.match(logs[0], /PERIODICO_TOKEN/);
+});

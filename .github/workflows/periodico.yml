@@ -1,0 +1,74 @@
+# Periódico · arma la edición del día. Corre a las 5:17 de Bogotá (GitHub a veces lo retrasa; por eso
+# conviene dispararlo también desde cron-job.org, ver README) y cuando tocas "Hacer la de hoy" en la página.
+# Secretos (Settings → Secrets and variables → Actions). Solo PERIODICO_TOKEN es obligatorio:
+#   PERIODICO_TOKEN   token fino: lectura en semestre/notas/biblioteca/viaje/inicio-datos,
+#                     lectura y escritura en paideia-datos y periodico-datos
+#   PERIODICO_CLAVE   contraseña de la página del periódico (tus ajustes y fuentes)
+#   SEMESTRE_CLAVE, NOTAS_CLAVE, BIBLIOTECA_CLAVE, PAIDEIA_CLAVE, VIAJE_CLAVE, INICIO_CLAVE
+#                     la contraseña de cifrado de cada app; si falta una, su sección no sale
+name: Hacer el periódico
+
+on:
+  schedule:
+    - cron: "17 10 * * *"
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Rehacer la edición de hoy aunque ya exista"
+        type: boolean
+        default: false
+      pedido:
+        description: "Lo usa la página para saber cuándo terminó"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: periodico
+  cancel-in-progress: false
+
+jobs:
+  hacer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: app
+          sparse-checkout: |
+            js
+            generador
+      # Paideia es pública: el generador usa sus propias funciones (novedades, repaso, recursos).
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/paideia-app
+          path: paideia-app
+          sparse-checkout: |
+            web/js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Hacer la edición
+        working-directory: app
+        run: node generador/generar.mjs
+        env:
+          PERIODICO_TOKEN: ${{ secrets.PERIODICO_TOKEN }}
+          PERIODICO_CLAVE: ${{ secrets.PERIODICO_CLAVE }}
+          SEMESTRE_CLAVE: ${{ secrets.SEMESTRE_CLAVE }}
+          NOTAS_CLAVE: ${{ secrets.NOTAS_CLAVE }}
+          BIBLIOTECA_CLAVE: ${{ secrets.BIBLIOTECA_CLAVE }}
+          PAIDEIA_CLAVE: ${{ secrets.PAIDEIA_CLAVE }}
+          VIAJE_CLAVE: ${{ secrets.VIAJE_CLAVE }}
+          INICIO_CLAVE: ${{ secrets.INICIO_CLAVE }}
+          PERIODICO_FORZAR: ${{ inputs.forzar }}
+          PERIODICO_PEDIDO: ${{ inputs.pedido }}
+          PAIDEIA_APP_DIR: ../paideia-app
+      # GitHub apaga los horarios de los repos públicos tras 60 días sin actividad; aquí se reactiva.
+      - name: Mantener el horario activo
+        if: github.event_name == 'schedule'
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/periodico.yml/enable" >/dev/null || true
+        env:
+          GH_TOKEN: ${{ github.token }}

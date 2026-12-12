@@ -1,0 +1,31 @@
+name: Pruebas
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: app
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/paideia-app
+          path: paideia-app
+          sparse-checkout: |
+            web/js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Probar
+        working-directory: app
+        run: node --test pruebas/*.test.mjs
+        env:
+          PAIDEIA_APP_DIR: ../paideia-app

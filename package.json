@@ -1,0 +1,11 @@
+{
+  "name": "periodico-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Periódico personal diario: un EPUB cada madrugada para KOReader, hecho con tus apps.",
+  "scripts": {
+    "test": "node --test pruebas/*.test.mjs",
+    "generar": "node generador/generar.mjs"
+  }
+}
