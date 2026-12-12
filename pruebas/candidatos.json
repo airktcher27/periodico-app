@@ -1,99 +1,63 @@
 {
-  "colombia": [
-    "https://www.eltiempo.com/rss/colombia.xml",
-    "https://www.eltiempo.com/rss/politica.xml",
-    "https://www.eltiempo.com/rss/justicia.xml",
-    "https://www.elespectador.com/arc/outboundfeeds/rss/?outputType=xml",
-    "https://www.elespectador.com/arc/outboundfeeds/rss/category/colombia/?outputType=xml",
-    "https://www.elespectador.com/arc/outboundfeeds/rss/category/politica/?outputType=xml",
-    "https://www.semana.com/arc/outboundfeeds/rss/?outputType=xml",
-    "https://www.semana.com/arc/outboundfeeds/rss/category/nacion/?outputType=xml",
-    "https://www.elcolombiano.com/rss/colombia.xml",
-    "https://www.lasillavacia.com/feed/",
-    "https://www.infobae.com/arc/outboundfeeds/rss/category/colombia/?outputType=xml",
-    "https://www.bluradio.com/arc/outboundfeeds/rss/?outputType=xml",
-    "https://caracol.com.co/arc/outboundfeeds/rss/?outputType=xml",
-    "https://cambiocolombia.com/rss.xml",
-    "https://www.lafm.com.co/rss.xml",
-    "https://www.portafolio.co/rss/portada.xml",
-    "https://www.larepublica.co/rss/",
-    "https://razonpublica.com/feed/",
-    "https://news.google.com/rss?hl=es-419&gl=CO&ceid=CO:es-419"
+  "psicologia": [
+    "https://www.psyciencia.com/feed/", "https://www.infocop.es/feed/", "https://psicologiaymente.com/rss",
+    "https://www.bps.org.uk/research-digest/rss.xml", "https://www.bps.org.uk/research-digest", "https://www.psypost.org/feed/",
+    "https://behavioralscientist.org/feed/", "https://www.colpsic.org.co/feed/", "https://www.apa.org/news/psycport/psycport-rss.xml",
+    "https://www.apa.org/monitor/rss", "https://www.in-mind.org/rss.xml", "https://theconversation.com/global/topics/psychology-71/articles.atom",
+    "https://www.madinamerica.com/feed/", "https://www.thetransmitter.org/feed/", "https://aeon.co/feed.rss"
   ],
-  "mundo": [
-    "https://feeds.bbci.co.uk/mundo/rss.xml",
-    "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada",
-    "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/america/portada",
-    "https://rss.dw.com/rdf/rss-sp-all",
-    "https://www.france24.com/es/rss",
-    "https://cnnespanol.cnn.com/feed/",
-    "https://es.euronews.com/rss",
-    "https://www.rfi.fr/es/rss",
-    "https://www.infobae.com/arc/outboundfeeds/rss/category/america/?outputType=xml",
-    "https://e00-elmundo.uecdn.es/elmundo/rss/internacional.xml",
-    "https://www.eltiempo.com/rss/mundo.xml",
-    "https://www.elespectador.com/arc/outboundfeeds/rss/category/mundo/?outputType=xml",
-    "https://elordenmundial.com/feed/",
-    "https://news.google.com/rss/headlines/section/topic/WORLD?hl=es-419&gl=CO&ceid=CO:es-419"
+  "forense": [
+    "https://forensicpsychologist.blogspot.com/feeds/posts/default", "https://www.forensicpsychologyonline.com/feed/",
+    "https://onlinelibrary.wiley.com/feed/10990798/most-recent", "https://www.dejusticia.org/feed/", "https://www.ambitojuridico.com/rss.xml",
+    "https://www.ambitojuridico.com/", "https://www.asuntoslegales.com.co/rss/", "https://www.themarshallproject.org/rss/recent.rss",
+    "https://innocenceproject.org/feed/", "https://www.criminaljusticeprograms.com/feed/", "https://www.crimereads.com/feed/",
+    "https://www.forensicmag.com/rss.xml", "https://www.lawfaremedia.org/feeds/all"
   ],
-  "games": [
-    "https://jovemnerd.com.br/feed/",
-    "https://www.tecmundo.com.br/voxel/rss",
-    "https://rss.tecmundo.com.br/feed",
-    "https://br.ign.com/feed.xml",
-    "https://www.theenemy.com.br/rss",
-    "https://www.gameblast.com.br/feeds/posts/default",
-    "https://www.nintendoblast.com.br/feeds/posts/default",
-    "https://criticalhits.com.br/feed/",
-    "https://adrenaline.com.br/feed/",
-    "https://meups.com.br/feed/",
-    "https://www.gamevicio.com/rss/",
-    "https://www.eurogamer.pt/feed",
-    "https://www.arkade.com.br/feed/",
-    "https://www.gamehall.com.br/feed/",
-    "https://www.flowgames.gg/feed/"
+  "psicoanalisis": [
+    "https://www.pagina12.com.ar/rss/secciones/psicologia/notas", "https://www.topia.com.ar/rss.xml", "https://www.topia.com.ar/",
+    "https://www.elsigma.com/", "https://www.journal-psychoanalysis.eu/feed/", "https://www.freud.org.uk/feed/",
+    "https://www.aperturas.org/", "https://www.psychoanalysis.today/", "https://www.thepsychoanalyticactivist.com/feed",
+    "https://www.lacan.com/", "https://www.lacaniancompass.com/feed", "https://www.apsa.org/feed/",
+    "https://www.virtualia.eol.org.ar/", "https://www.revistaconsecuencias.com/", "https://www.psicoanalisisyelhospital.com/feed/"
+  ],
+  "computacional": [
+    "https://realpython.com/atom.xml", "https://pycoders.com/feed", "https://statmodeling.stat.columbia.edu/feed/",
+    "https://datacolada.org/feed", "https://www.the100.ci/feed.xml", "https://www.experimental-history.com/feed",
+    "https://www.quantamagazine.org/feed/", "https://simonwillison.net/atom/everything/", "https://jakevdp.github.io/feeds/all.atom.xml",
+    "https://www.pymc-labs.com/blog-posts/rss.xml", "https://www.r-bloggers.com/feed/", "https://errorstatistics.com/feed/",
+    "https://www.argmin.net/feed", "https://lilianweng.github.io/index.xml", "https://www.lesswrong.com/feed.xml"
+  ],
+  "filosofia": [
+    "https://dailynous.com/feed/", "https://thepointmag.com/feed/", "https://www.nplusonemag.com/feed/", "https://jacobinlat.com/feed/",
+    "https://ctxt.es/es/rss", "https://www.filco.es/feed/", "https://www.e-flux.com/rss/journal", "https://www.themarginalian.org/feed/",
+    "https://lareviewofbooks.org/feed", "https://www.theamericanconservative.com/feed/", "https://www.firstthings.com/rss",
+    "https://www.compactmag.com/rss", "https://ndpr.nd.edu/reviews/feed/", "https://www.publicbooks.org/feed/",
+    "https://www.lrb.co.uk/feeds/rss", "https://www.bostonreview.net/feed/", "https://www.revistadelauniversidad.mx/rss", "https://nuso.org/feed/"
+  ],
+  "cine": [
+    "https://www.sensesofcinema.com/feed/", "https://www.rogerebert.com/feed", "https://mubi.com/notebook/posts.atom", "https://mubi.com/en/notebook/posts.atom",
+    "https://letterboxd.com/journal/rss/", "https://www.espinof.com/feed/rss2", "https://www.otroscines.com/rss/", "https://www.indiewire.com/feed/",
+    "https://lwlies.com/feed/", "https://www.filmcomment.com/feed/", "https://www.caimanediciones.es/feed/", "https://www.bfi.org.uk/rss.xml",
+    "https://www.criterion.com/current/feed", "https://cinemascope.com/feed/"
+  ],
+  "gaming": [
+    "https://www.rockpapershotgun.com/feed", "https://www.pcgamer.com/rss/", "https://www.gamedeveloper.com/rss.xml", "https://aftermath.site/rss",
+    "https://vandal.elespanol.com/xml.cgi", "https://www.3djuegos.com/feed/rss", "https://www.anaitgames.com/feed", "https://www.eurogamer.net/feed",
+    "https://www.vg247.com/feed", "https://kotaku.com/rss", "https://www.unwinnable.com/feed/", "https://www.gameinformer.com/rss.xml"
   ],
   "anime": [
-    "https://animenew.com.br/feed/",
-    "https://www.animeunited.com.br/feed/",
-    "https://www.jbox.com.br/feed/",
-    "https://maisdeoitomil.com.br/feed/",
-    "https://www.intoxianime.com/feed/",
-    "https://www.crunchyroll.com/newsrss?lang=ptBR",
-    "https://www.otakupt.com/feed/",
-    "https://chuvadenanquim.com.br/feed/",
-    "https://www.analiseit.com.br/feed/",
-    "https://www.animeherald.com/feed/",
-    "https://sushipop.com.br/feed/",
-    "https://www.omelete.com.br/rss/animes",
-    "https://www.omelete.com.br/rss/games"
+    "https://www.animenewsnetwork.com/all/rss.xml", "https://www.animenewsnetwork.com/news/rss.xml", "https://www.animefeminist.com/feed/",
+    "https://ramenparados.com/feed/", "https://somoskudasai.com/feed/", "https://otakuusamagazine.com/feed/", "https://blog.sakugabooru.com/feed/",
+    "https://animecorner.me/feed/", "https://j-novel.club/feed", "https://yenpress.com/feed", "https://www.mangaplus.shueisha.co.jp/", "https://lightnovelpub.com/feed",
+    "https://www.animeherald.com/feed/", "https://www.crunchyroll.com/news/rss"
   ],
-  "periodicos": [
-    "https://www.lasillavacia.com/feed/",
-    "https://elpais.com/rss/elpais/america.xml",
-    "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada",
-    "https://www.elespectador.com/arc/outboundfeeds/rss/category/opinion/?outputType=xml",
-    "https://www.vorágine.co/feed",
-    "https://voragine.co/feed/",
-    "https://cerosetenta.uniandes.edu.co/feed/",
-    "https://www.rfi.fr/es/rss",
-    "https://www.theguardian.com/world/rss",
-    "https://www.economist.com/the-world-this-week/rss.xml",
-    "https://www.economist.com/latin-america/rss.xml",
-    "https://elfaro.net/es/rss",
-    "https://www.revistaanfibia.com/feed/",
-    "https://www.gatopardo.com/feed/",
-    "https://www.letraslibres.com/rss.xml",
-    "https://ciper.cl/feed/",
-    "https://www.nytimes.com/svc/collections/v1/publish/https://www.nytimes.com/section/world/rss.xml",
-    "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
-    "https://www.theatlantic.com/feed/all/",
-    "https://www.newyorker.com/feed/everything",
-    "https://www.latimes.com/espanol/rss2.0.xml",
-    "https://www.semana.com/arc/outboundfeeds/rss/category/opinion/?outputType=xml",
-    "https://www.razonpublica.com/feed/",
-    "https://agendapublica.es/feed/",
-    "https://nuso.org/feed/",
-    "https://www.lemonde.fr/en/rss/une.xml"
+  "musica": [
+    "https://www.musicradar.com/rss", "https://www.attackmagazine.com/feed/", "https://www.soundonsound.com/news/rss", "https://cdm.link/feed/",
+    "https://www.ableton.com/en/blog/feeds/latest/", "https://www.production-expert.com/home-page?format=rss", "https://pitchfork.com/feed/feed-news/rss",
+    "https://www.residentadvisor.net/xml/rss_news.xml", "https://www.factmag.com/feed/", "https://www.synthtopia.com/feed/", "https://www.gearnews.com/feed/"
+  ],
+  "portugues": [
+    "https://www.nexojornal.com.br/rss.xml", "https://piaui.folha.uol.com.br/feed/", "https://quatrocincoum.com.br/feed", "https://revistapesquisa.fapesp.br/feed/",
+    "https://feeds.bbci.co.uk/portuguese/rss.xml", "https://www.intercept.com.br/feed/", "https://apublica.org/feed/", "https://outraspalavras.net/feed/"
   ]
 }
