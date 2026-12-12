@@ -30,6 +30,7 @@ jobs:
         run: node pruebas/fuentes-reales.mjs muestra.epub
         env:
           PAIDEIA_APP_DIR: ../paideia-app
+          DETALLE: "1"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

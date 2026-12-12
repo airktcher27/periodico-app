@@ -63,5 +63,14 @@ caps.forEach((c, i) => { c.cuerpo = textos[i]; });
 for (const c of caps) if (!bienFormado(`<div>${c.cuerpo}</div>`)) { fallas.push(`${c.id} mal formado`); console.log(`FALLA ${c.id}: XHTML mal formado`); }
 const epub = armarEpub({ id: `prueba-${hoy}`, titulo: `Prueba ${hoy}`, autor: "Periódico", fecha: hoy, idioma: "es", capitulos: caps, imagenes: listas });
 if (process.argv[2]) writeFileSync(process.argv[2], epub);
+// Con DETALLE=1 muestra un trozo de cada sección (todo es contenido público de las fuentes).
+if (process.env.DETALLE) {
+  const { textoPlano } = await import("../generador/html.mjs");
+  for (const c of caps) {
+    const t = textoPlano(c.cuerpo).replace(/\s+/g, " ").trim();
+    console.log(`\n--- ${c.id} (${t.length} caracteres)\n${t.slice(0, 900)}${t.length > 900 ? " […] " + t.slice(-500) : ""}`);
+  }
+  if (pt?.glosas) console.log("\n--- notas: " + pt.glosas.map((g) => `${g.palabra} = ${g.es}`).join(" · "));
+}
 console.log(fallas.length ? `\n${fallas.length} fallas` : "\nTodo bien");
 process.exit(fallas.length ? 1 : 0);
