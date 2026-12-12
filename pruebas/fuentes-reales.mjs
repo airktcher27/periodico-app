@@ -10,6 +10,7 @@ import { urlClima, leerClima, htmlClima } from "../generador/secciones/portada.m
 import { buscarPapers, htmlPapers } from "../generador/secciones/papers.mjs";
 import { seccionPortugues } from "../generador/secciones/portugues.mjs";
 import { seccionSeguir } from "../generador/secciones/seguir.mjs";
+import { seccionNoticias, agrupar } from "../generador/secciones/noticias.mjs";
 import { armarEpub } from "../generador/epub.mjs";
 import { hoyISO, sumarDias } from "../generador/util.mjs";
 import { bienFormado } from "./falso.mjs";
@@ -41,9 +42,29 @@ if (papers) {
   if (h) caps.push({ id: "papers", titulo: "Papers nuevos", ...h });
 }
 
-const pt = await probar("portugués (Agência Brasil + MyMemory)", () => seccionPortugues({ red, hoy, vistos: new Set(), glosadas: new Set(), categorias: ["saude", "educacao", "geral"], umbral: 2500, agregarImagen, log: (m) => console.log(`     ${m}`) }));
+for (const [donde, titulo] of [["colombia", "Colombia"], ["mundo", "El mundo"]]) {
+  const r = await probar(`noticias de ${donde}`, () => seccionNoticias({ donde, titulo, red, vistos: new Set(), agregarImagen, log: () => {} }));
+  if (r) {
+    console.log(`     ${r.notas} notas leídas, ${r.grupos.length} elegidas${r.fallaron.length ? `, no respondieron: ${r.fallaron.join(", ")}` : ""}`);
+    caps.push({ id: donde, titulo, cuerpo: r.cuerpo });
+    if (process.env.DETALLE) for (const g of r.grupos) console.log(`     · ${g.medios.length} medios (${g.medios.join(", ")}): ${g.notas.map((n) => n.titulo).join(" | ").slice(0, 400)}`);
+  } else fallas.push(`noticias de ${donde} vacías`);
+}
+if (process.env.DETALLE) {
+  // Los cinco grupos más cubiertos, para revisar cómo se agrupa.
+  const { MEDIOS, notasDe } = await import("../generador/secciones/noticias.mjs");
+  for (const donde of ["colombia", "mundo"]) {
+    const notas = [];
+    for (const f of MEDIOS[donde]) { try { notas.push(...notasDe(await red.texto(f.url, { intentos: 1 }), f, { desde: Date.now() - 30 * 36e5 })); } catch {} }
+    const grupos = agrupar(notas).sort((a, b) => b.medios.length - a.medios.length).slice(0, 6);
+    console.log(`\n--- grupos ${donde} (${notas.length} notas)`);
+    for (const g of grupos) console.log(`  ${g.medios.length}: ${g.notas.map((n) => `[${n.medio}] ${n.titulo}`).join(" | ").slice(0, 500)}`);
+  }
+}
+
+const pt = await probar("portugués (Agência Brasil, games, anime + MyMemory)", () => seccionPortugues({ red, hoy, vistos: new Set(), glosadas: new Set(), categorias: ["saude", "educacao", "geral"], temas: ["noticias", "games", "anime"], cuantos: 3, umbral: 2500, agregarImagen, log: (m) => console.log(`     ${m}`) }));
 if (pt?.cuerpo) {
-  console.log(`     ${pt.art.palabras} palabras, ${pt.glosas.length} notas`);
+  console.log(`     ${pt.arts.map((a) => `${a.tema}/${a.fuente}: ${a.palabras} palabras`).join(" · ")}, ${pt.glosas.length} notas`);
   caps.push({ id: "portugues", titulo: "Leer en portugués", cuerpo: pt.cuerpo, idioma: "pt-BR" });
 } else if (pt !== null) fallas.push("portugués sin artículo");
 

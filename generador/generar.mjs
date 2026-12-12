@@ -22,6 +22,7 @@ import { candidatos, elegir, htmlSubrayado } from "./secciones/subrayado.mjs";
 import { seccionPortugues, rangos } from "./secciones/portugues.mjs";
 import { preguntasPaideia, palabrasParaRepasar, htmlRepaso } from "./secciones/repaso.mjs";
 import { seccionSeguir } from "./secciones/seguir.mjs";
+import { seccionNoticias } from "./secciones/noticias.mjs";
 import { resumenSemana, htmlSemana } from "./secciones/semana.mjs";
 import { subrayadosNuevos, papersSubrayados, recursosParaPaideia, vocabulario } from "./secciones/lector.mjs";
 import { runSync } from "../js/comun/sync.js";
@@ -31,10 +32,12 @@ export const VERSION = "0.1.0";
 export const AJUSTES = () => ({
   titulo: "El Periódico",
   ciudad: { nombre: "Bogotá", lat: 4.61, lon: -74.08 },
-  secciones: { agenda: true, papers: true, subrayado: true, portugues: true, seguir: true, repaso: true, semana: true },
+  secciones: { agenda: true, colombia: true, mundo: true, papers: true, subrayado: true, portugues: true, seguir: true, repaso: true, semana: true },
+  noticiasCuantas: 2,
   papersMax: 5, papersDias: 4,
   subrayadoColores: ["purple", "red"], subrayadoCuantos: 1,
   ptCategorias: ["saude", "educacao", "geral", "internacional", "meio-ambiente"], ptUmbral: 2500,
+  ptTemas: ["noticias", "games", "anime"], ptArticulos: 2,
   repasoMax: 5, palabrasMax: 6,
   seguirMax: 10,
   guardar: 14,
@@ -217,6 +220,15 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
     const s = htmlSemana(resumenSemana({ inventario, paideia: d, sem, hoy }), hoy);
     if (s) caps.push({ id: "semana", titulo: "Tu semana", ...s });
   }
+  for (const [donde, titulo] of [["colombia", "Colombia"], ["mundo", "El mundo"]]) {
+    if (!on[donde]) continue;
+    const r = await intentar(`Las noticias de ${titulo === "El mundo" ? "el mundo" : titulo}`, () => seccionNoticias({ donde, titulo, red, vistos: conjunto("noticias", 3000), cuantas: cfg.noticiasCuantas, agregarImagen, ahora: ahora.getTime(), log }));
+    if (r) {
+      caps.push({ id: donde, titulo, cuerpo: r.cuerpo, resumen: r.resumen });
+      agregarA("noticias", r.ids, 3000);
+      meta.conteos[donde] = r.grupos.length;
+    }
+  }
   if (on.papers && P && d) {
     const vistos = conjunto("papers");
     const r = await intentar("Los papers", () => buscarPapers({ d, nov: { ...P.novedades, recursoIgual: P.modelo.recursoIgual }, red, hoy, desde: sumarDias(hoy, -cfg.papersDias), vistos, max: cfg.papersMax, clave: d.ajustes?.claves?.openalex || "" }));
@@ -242,12 +254,13 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
     const vocab = vocabulario(datosLector);
     const buscadas = new Set(vocab.filter((v) => /peri[oó]dico/i.test(v.libro)).map((v) => v.palabra.toLowerCase()));
     const glosadas = new Set([...(estado.glosadas || []).slice(-1500)].filter((w) => !buscadas.has(w)));
-    const r = await intentar("El artículo en portugués", () => seccionPortugues({ red, hoy, vistos: conjunto("portugues", 500), glosadas, categorias: cfg.ptCategorias, umbral: cfg.ptUmbral, agregarImagen, log }));
+    const r = await intentar("El artículo en portugués", () => seccionPortugues({ red, hoy, vistos: conjunto("portugues", 500), glosadas, categorias: cfg.ptCategorias, temas: cfg.ptTemas, cuantos: cfg.ptArticulos, umbral: cfg.ptUmbral, agregarImagen, log }));
     if (r) {
       caps.push({ id: "portugues", titulo: "Leer en portugués", cuerpo: r.cuerpo, resumen: r.resumen, idioma: "es" });
-      agregarA("portugues", [r.art.id], 500);
+      agregarA("portugues", r.arts.map((a) => a.id), 500);
       nuevoEstado.glosadas = [...(estado.glosadas || []), ...r.glosas.map((g) => g.palabra)].slice(-1500);
       meta.articulo = { titulo: r.art.titulo, url: r.art.enlace, glosas: r.glosas.length };
+      meta.articulos = r.arts.map((a) => ({ titulo: a.titulo, url: a.enlace, tema: a.tema }));
     }
   }
   if (on.seguir && cfg.fuentes.length) {

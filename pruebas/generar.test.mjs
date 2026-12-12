@@ -18,6 +18,22 @@ const rss = `<?xml version="1.0"?><rss version="2.0" xmlns:dc="http://purl.org/d
 const atom = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Un blog</title>
 <entry><id>tag:blog,1</id><title>Sobre la memoria &amp; el olvido</title><link rel="alternate" href="https://blog.ejemplo/1"/><published>2026-12-11T12:00:00Z</published><author><name>Autora</name></author><content type="html">&lt;p&gt;Un texto largo sobre la memoria. ${"Palabras de relleno para que sea un artículo completo. ".repeat(30)}&lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;</content></entry>
 </feed>`;
+const juego = `<p>${"O novo jogo de aventura chegou ao console com gráficos impressionantes e uma trilha sonora memorável. ".repeat(14)}</p>`;
+const rssJogos = `<?xml version="1.0"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Jogos</title>
+<item><title>Aventura espacial ganha data de lançamento</title><link>https://meups.com.br/noticias/aventura</link><guid>meups-1</guid><pubDate>Fri, 11 Dec 2026 20:00:00 -0300</pubDate><description>Resumo</description><content:encoded><![CDATA[${juego}]]></content:encoded></item>
+</channel></rss>`;
+const nota = (titulo, link, cuerpo) => `<item><title>${titulo}</title><link>${link}</link><guid>${link}</guid><pubDate>Sat, 12 Dec 2026 06:00:00 -0500</pubDate><description><![CDATA[<p>${cuerpo}</p>]]></description></item>`;
+const feed = (...items) => `<?xml version="1.0"?><rss version="2.0"><channel><title>Medio</title>${items.join("")}</channel></rss>`;
+const COLOMBIA = {
+  "eltiempo.com/rss/colombia": feed(nota("Gobierno y gremios acuerdan el salario mínimo para 2027", "https://www.eltiempo.com/1", "El Gobierno, los gremios y las centrales obreras acordaron el salario mínimo de 2027 tras la mesa de concertación."), nota("Resultado lotería de Boyacá hoy", "https://www.eltiempo.com/2", "Números ganadores.")),
+  "semana.com": feed(nota("Salario mínimo 2027: centrales obreras y gremios cierran acuerdo en la concertación", "https://www.semana.com/1", "Las centrales obreras y los gremios cerraron el acuerdo del salario mínimo 2027 en la mesa de concertación con el Gobierno."), nota("Alcalde de Cali anuncia nueva ciclovía", "https://www.semana.com/2", "La alcaldía de Cali anunció una ciclovía en el sur.")),
+  "caracol.com.co": feed(nota("Así quedó el salario mínimo de 2027 tras el acuerdo de la concertación", "https://caracol.com.co/1", `${"Detalles del acuerdo del salario mínimo entre gremios, centrales obreras y Gobierno en la mesa de concertación. ".repeat(10)}`)),
+};
+const MUNDO = {
+  "bbci.co.uk": feed(nota("Israel tiene nuevo primer ministro tras la salida de Netanyahu", "https://www.bbc.com/mundo/1", "Eisenkot asumió como primer ministro de Israel tras la salida de Netanyahu.")),
+  "dw.com": feed(nota("Eisenkot asume como primer ministro de Israel y llama a la unidad", "https://www.dw.com/1", "El nuevo primer ministro de Israel, Eisenkot, pidió unidad tras la salida de Netanyahu.")),
+  "france24.com": feed(nota("Un volcán entra en erupción en Islandia", "https://www.france24.com/1", "Erupción en la península de Reykjanes.")),
+};
 const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 const TRADUCCIONES = { quarentena: "cuarentena", estiagem: "sequía", vigilância: "vigilancia", sobretudo: "sobre todo", afetadas: "afectadas", reforçada: "reforzada", preventiva: "preventiva", especialistas: "especialistas", campanha: "campaña" };
 
@@ -63,6 +79,8 @@ async function montar() {
         { id: "https://openalex.org/W1", display_name: "Attachment in adulthood", publication_date: "2026-12-09", authorships: [], type: "article" },
       ] })],
       [/agenciabrasil\.ebc\.com\.br\/rss\//, () => rss],
+      [/meups\.com\.br\/feed/, () => rssJogos],
+      ...Object.entries({ ...COLOMBIA, ...MUNDO }).map(([k, v]) => [new RegExp(k.replace(/\./g, "\\.")), () => v]),
       [/\.(jpg|png)$/, () => JPG],
       [/api\.open-meteo\.com/, () => ({ daily: { time: [HOY, "2026-12-13"], weather_code: [61, 3], temperature_2m_max: [19.4, 20], temperature_2m_min: [8.2, 9], precipitation_probability_max: [70, 20], precipitation_sum: [3, 0], uv_index_max: [9, 7], sunrise: [`${HOY}T05:45`, ""], sunset: [`${HOY}T17:50`, ""] }, hourly: { time: Array.from({ length: 24 }, (_, h) => `${HOY}T${String(h).padStart(2, "0")}:00`), precipitation_probability: Array.from({ length: 24 }, (_, h) => (h >= 14 && h <= 17 ? 80 : 10)), temperature_2m: Array(24).fill(12) } })],
       [/api\.mymemory\.translated\.net/, (url) => ({ responseData: { translatedText: TRADUCCIONES[new URL(url).searchParams.get("q")] || new URL(url).searchParams.get("q") } })],
@@ -87,7 +105,7 @@ test("arma la edición entera y la deja en la rama ediciones", { skip: !existsSy
   assert.equal(r.hecho, true, logs.join("\n"));
   assert.equal(r.numero, 8);
   assert.deepEqual(r.avisos.filter((a) => !/Paideia/.test(a)), [], "sin avisos de error");
-  for (const s of ["agenda", "papers", "subrayado", "portugues", "seguir", "repaso", "respuestas"]) assert.ok(r.secciones.includes(s), `falta ${s}: ${r.secciones}`);
+  for (const s of ["agenda", "colombia", "mundo", "papers", "subrayado", "portugues", "seguir", "repaso", "respuestas"]) assert.ok(r.secciones.includes(s), `falta ${s}: ${r.secciones}`);
 
   // El EPUB: mimetype primero y sin comprimir; todo el XHTML bien formado.
   const epub = falso.leer("u/periodico-datos", "ediciones", "hoy.epub");
@@ -137,6 +155,15 @@ test("arma la edición entera y la deja en la rama ediciones", { skip: !existsSy
   const estado = JSON.parse(Buffer.from(falso.leer("u/periodico-datos", "ediciones", "estado.json")).toString());
   assert.equal(estado.ultima, HOY);
   assert.equal(estado.lectorProcesados.length, 2);
+  // Noticias: gana la historia que cubren tres medios, la lotería no aparece.
+  assert.ok(texto.includes("la cubren 3 medios"), "salario mínimo en tres medios");
+  assert.ok(texto.includes("Así quedó el salario mínimo de 2027"), "se muestra la nota con más texto");
+  assert.ok(!texto.includes("lotería de Boyacá"));
+  assert.ok(texto.includes("la cubren 2 medios") && texto.includes("primer ministro de Israel"));
+  // Portugués: dos artículos, uno de noticias y otro de games.
+  assert.ok(texto.includes("Campanha de vacinação nas escolas"));
+  assert.ok(texto.includes("Aventura espacial ganha data de lançamento"));
+  assert.ok(texto.includes("Games · MeuPlayStation"));
   const hoyJson = JSON.parse(Buffer.from(falso.leer("u/periodico-datos", "ediciones", "hoy.json")).toString());
   assert.equal(hoyJson.nombre, `Periodico-${HOY}.epub`);
   assert.ok(falso.leer("u/periodico-datos", "ediciones", `ediciones/Periodico-${HOY}.epub`));

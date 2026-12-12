@@ -1,5 +1,6 @@
-// Leer en portugués: un artículo completo de Agência Brasil (sus textos se pueden reproducir citando
-// la fuente), con las palabras poco frecuentes glosadas al español como notas emergentes de KOReader.
+// Leer en portugués: artículos completos de Agência Brasil (sus textos se pueden reproducir citando la
+// fuente) y de sitios brasileños de games y anime, con las palabras poco frecuentes glosadas al español
+// como notas emergentes de KOReader. Los temas se turnan día a día.
 import { readFileSync } from "node:fs";
 import { esc, normalizar, azar, barajar, fechaLarga, hoyISO } from "../util.mjs";
 import { limpiarHTML, textoPlano, palabras } from "../html.mjs";
@@ -11,6 +12,32 @@ export const CATEGORIAS = {
   cultura: "Cultura", ultimasnoticias: "Últimas notícias",
 };
 export const urlCategoria = (c) => `https://agenciabrasil.ebc.com.br/rss/${c}/feed.xml`;
+
+// Sitios con el texto completo en el feed (comprobados con "Probar fuentes" el 12 de diciembre de 2026).
+export const TEMAS = {
+  noticias: { nombre: "Notícias" },
+  games: { nombre: "Games", min: 150, fuentes: [
+    { nombre: "MeuPlayStation", url: "https://meups.com.br/feed/" },
+    { nombre: "GameHall", url: "https://www.gamehall.com.br/feed/" },
+    { nombre: "GameBlast", url: "https://www.gameblast.com.br/feeds/posts/default" },
+    { nombre: "Nintendo Blast", url: "https://www.nintendoblast.com.br/feeds/posts/default" },
+  ] },
+  anime: { nombre: "Anime", min: 150, fuentes: [
+    { nombre: "JBox", url: "https://www.jbox.com.br/feed/" },
+    { nombre: "Anime United", url: "https://www.animeunited.com.br/feed/" },
+    { nombre: "IntoxiAnime", url: "https://www.intoxianime.com/feed/" },
+    { nombre: "AnimeNew", url: "https://animenew.com.br/feed/" },
+  ] },
+};
+
+// Qué temas salen hoy: se turnan, así cada tema aparece seguido sin que salgan todos cada día.
+export function temasDelDia(temas, cuantos, hoy) {
+  const validos = (temas || []).filter((t) => TEMAS[t]);
+  const lista = validos.length ? validos : ["noticias"];
+  const n = Math.min(Math.max(1, cuantos || 1), lista.length);
+  const dia = Math.floor(Date.parse(`${hoy}T12:00:00Z`) / 864e5);
+  return Array.from({ length: n }, (_, i) => lista[(dia + i) % lista.length]);
+}
 
 let RANGOS = null;
 export function rangos() {
@@ -115,7 +142,7 @@ export async function traducir(palabra, red) {
 }
 
 // Pone una nota emergente en la primera aparición de cada palabra (solo dentro del texto, nunca en etiquetas).
-export function glosar(xhtml, glosas) {
+export function glosar(xhtml, glosas, prefijo = "") {
   const pendientes = new Map(glosas.map((g, i) => [g.palabra, { ...g, n: i + 1 }]));
   const partes = xhtml.split(/(<[^>]+>)/);
   let dentroDeEnlace = false;
@@ -127,46 +154,53 @@ export function glosar(xhtml, glosas) {
       const g = pendientes.get(w.toLowerCase());
       if (!g) return w;
       pendientes.delete(w.toLowerCase());
-      return `${w}<a epub:type="noteref" class="nota-ref" href="#g${g.n}" id="r${g.n}">${g.n}</a>`;
+      return `${w}<a epub:type="noteref" class="nota-ref" href="#${prefijo}g${g.n}" id="${prefijo}r${g.n}">${g.n}</a>`;
     });
   }
   return partes.join("");
 }
 
-export function htmlPortugues({ art, cuerpoArticulo, glosas, imagenPortada, categoria }) {
-  const p = [`<p class="antetitulo">Leer en portugués · ${esc(CATEGORIAS[categoria] || "Agência Brasil")}</p>`, `<h1 lang="pt-BR">${esc(art.titulo)}</h1>`];
-  p.push(`<p class="dato">${esc([art.autor && art.autor !== "Agência Brasil" ? art.autor : "", "Agência Brasil", art.fecha ? fechaLarga(hoyISO(new Date(art.fecha))) : "", `${art.palabras} palabras`].filter(Boolean).join(" · "))}</p>`);
+export function htmlPortugues({ art, cuerpoArticulo, glosas, imagenPortada, categoria, prefijo = "" }) {
+  const fuente = art.fuente || "Agência Brasil";
+  const tema = art.tema && art.tema !== "noticias" ? `${TEMAS[art.tema].nombre} · ${fuente}` : (CATEGORIAS[categoria] || "Agência Brasil");
+  const p = [`<p class="antetitulo">Leer en portugués · ${esc(tema)}</p>`, `<h1 lang="pt-BR">${esc(art.titulo)}</h1>`];
+  p.push(`<p class="dato">${esc([art.autor && art.autor !== fuente ? art.autor : "", fuente, art.fecha ? fechaLarga(hoyISO(new Date(art.fecha))) : "", `${art.palabras} palabras`].filter(Boolean).join(" · "))}</p>`);
   if (imagenPortada) p.push(`<figure><img src="${esc(imagenPortada)}" alt=""/></figure>`);
   p.push(`<div class="articulo" lang="pt-BR" xml:lang="pt-BR">${cuerpoArticulo}</div>`);
-  p.push(`<p class="dato">Fuente: Agência Brasil (EBC), ${esc(art.enlace)}. Reproducido para lectura personal.</p>`);
+  p.push(`<p class="dato">Fuente: ${fuente === "Agência Brasil" ? "Agência Brasil (EBC)" : esc(fuente)}, ${esc(art.enlace)}. Reproducido para lectura personal.</p>`);
   if (glosas.length) {
     p.push(`<h2>Glosario</h2><p class="nota">Toca el número junto a una palabra para ver su significado sin salir del texto.</p>`);
-    p.push(glosas.map((g, i) => `<aside epub:type="footnote" id="g${i + 1}" class="glosa"><p><a href="#r${i + 1}">${i + 1}</a>. <strong lang="pt-BR">${esc(g.palabra)}</strong>: ${esc(g.es)}</p></aside>`).join("\n"));
+    p.push(glosas.map((g, i) => `<aside epub:type="footnote" id="${prefijo}g${i + 1}" class="glosa"><p><a href="#${prefijo}r${i + 1}">${i + 1}</a>. <strong lang="pt-BR">${esc(g.palabra)}</strong>: ${esc(g.es)}</p></aside>`).join("\n"));
   }
   return p.join("\n");
 }
 
-export async function seccionPortugues({ red, hoy, vistos, glosadas, categorias, umbral, agregarImagen, log = () => {} }) {
+// Las entradas candidatas de un tema.
+async function entradasDe(tema, { red, categorias, log }) {
   const entradas = [];
-  for (const c of categorias) {
+  const pedidos = tema === "noticias"
+    ? categorias.map((c) => ({ url: urlCategoria(c), extra: { categoria: c, fuente: "Agência Brasil", tema } }))
+    : TEMAS[tema].fuentes.map((f) => ({ url: f.url, extra: { fuente: f.nombre, tema } }));
+  await Promise.all(pedidos.map(async ({ url, extra }) => {
     try {
-      const { entradas: e } = leerFeed(await red.texto(urlCategoria(c)));
-      entradas.push(...e.map((x) => ({ ...x, categoria: c })));
-    } catch { log(`portugués: la categoría ${c} no respondió`); }
-  }
-  const vistosIds = new Set();
-  const unicas = entradas.filter((e) => (vistosIds.has(e.id) ? false : vistosIds.add(e.id)));
-  const art = elegirArticulo(unicas, { vistos, hoy });
-  if (!art) return null;
+      const { entradas: e } = leerFeed(await red.texto(url, { intentos: tema === "noticias" ? 2 : 1 }));
+      entradas.push(...e.filter((x) => tema === "noticias" || x.completo).map((x) => ({ ...x, ...extra })));
+    } catch { log(`portugués: una fuente de ${TEMAS[tema].nombre} no respondió`); }
+  }));
+  const ids = new Set();
+  return entradas.filter((e) => (ids.has(e.id) ? false : ids.add(e.id)));
+}
+
+async function prepararArticulo(art, { red, umbral, excluir, agregarImagen, prefijo }) {
   const imagenes = [];
   let cuerpo = limpiarArticulo(limpiarHTML(art.html, {
     base: art.enlace,
-    imagen: (url, alt) => (/logo|pixel|tracking|1x1|gravatar|whatsapp/i.test(url + alt) || imagenes.length >= 3 ? null : (imagenes.push(url), agregarImagen(url))),
+    imagen: (url, alt) => (/logo|pixel|tracking|1x1|gravatar|whatsapp|emoji|avatar/i.test(url + alt) || imagenes.length >= 3 ? null : (imagenes.push(url), agregarImagen(url))),
     enlaces: false,
   }));
-  const portada = art.imagen && !imagenes.includes(art.imagen) ? agregarImagen(art.imagen) : null;
+  const portada = art.imagen && !imagenes.includes(art.imagen) && !imagenes.length ? agregarImagen(art.imagen) : null;
   const texto = textoPlano(cuerpo);
-  const candidatas = palabrasDificiles(texto, { umbral, max: 18, excluir: glosadas });
+  const candidatas = palabrasDificiles(texto, { umbral, max: 18, excluir });
   const glosas = [];
   for (const c of candidatas) {
     if (glosas.length >= 12) break;
@@ -175,10 +209,33 @@ export async function seccionPortugues({ red, hoy, vistos, glosadas, categorias,
       if (es && !esTransparente(c.palabra, es)) glosas.push({ palabra: c.palabra, es });
     } catch { break; } // si el traductor no responde, se sigue sin glosas
   }
-  cuerpo = glosar(cuerpo, glosas);
-  return {
-    art, glosas,
-    cuerpo: htmlPortugues({ art, cuerpoArticulo: cuerpo, glosas, imagenPortada: portada, categoria: art.categoria }),
-    resumen: art.titulo,
-  };
+  cuerpo = glosar(cuerpo, glosas, prefijo);
+  return { glosas, cuerpo: htmlPortugues({ art, cuerpoArticulo: cuerpo, glosas, imagenPortada: portada, categoria: art.categoria, prefijo }) };
+}
+
+export async function seccionPortugues({ red, hoy, vistos, glosadas, categorias, temas = ["noticias"], cuantos = 1, umbral, agregarImagen, log = () => {} }) {
+  const arts = [];
+  const partes = [];
+  const glosas = [];
+  const excluir = new Set(glosadas);
+  const usados = new Set(vistos);
+  // Si un tema no trae nada hoy, se prueba con los demás para no quedar con menos artículos.
+  const orden = [...temasDelDia(temas, cuantos, hoy), ...temas.filter((t) => TEMAS[t])];
+  const probados = new Set();
+  for (const tema of orden) {
+    if (arts.length >= Math.max(1, cuantos) || probados.has(tema)) continue;
+    probados.add(tema);
+    const entradas = await entradasDe(tema, { red, categorias, log });
+    const art = elegirArticulo(entradas, { vistos: usados, hoy, min: TEMAS[tema].min || 250 });
+    if (!art) continue;
+    usados.add(art.id);
+    const prefijo = arts.length ? `a${arts.length + 1}` : "";
+    const r = await prepararArticulo(art, { red, umbral, excluir, agregarImagen, prefijo });
+    for (const g of r.glosas) excluir.add(g.palabra);
+    arts.push(art);
+    glosas.push(...r.glosas);
+    partes.push(r.cuerpo);
+  }
+  if (!arts.length) return null;
+  return { arts, art: arts[0], glosas, cuerpo: partes.join("\n<hr/>\n"), resumen: arts.map((a) => a.titulo).join(" · ") };
 }

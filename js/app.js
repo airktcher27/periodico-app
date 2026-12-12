@@ -32,10 +32,12 @@ function estiloCompartido() {
 const AJUSTES = () => ({
   titulo: "El Periódico",
   ciudad: { nombre: "Bogotá", lat: 4.61, lon: -74.08 },
-  secciones: { agenda: true, semana: true, papers: true, subrayado: true, portugues: true, seguir: true, repaso: true },
+  secciones: { agenda: true, semana: true, colombia: true, mundo: true, papers: true, subrayado: true, portugues: true, seguir: true, repaso: true },
+  noticiasCuantas: 2,
   papersMax: 5, papersDias: 4,
   subrayadoColores: ["purple", "red"], subrayadoCuantos: 1,
   ptCategorias: ["saude", "educacao", "geral", "internacional", "meio-ambiente"], ptUmbral: 2500,
+  ptTemas: ["noticias", "games", "anime"], ptArticulos: 2,
   repasoMax: 5, palabrasMax: 6,
   seguirMax: 10,
   guardar: 14,
@@ -50,7 +52,7 @@ function normalizarDatos(d) {
   d.ajustes = { ...a, ...(d.ajustes || {}) };
   d.ajustes.secciones = { ...a.secciones, ...(d.ajustes.secciones || {}) };
   d.ajustes.ciudad = { ...a.ciudad, ...(d.ajustes.ciudad || {}) };
-  for (const k of ["subrayadoColores", "ptCategorias"]) if (!Array.isArray(d.ajustes[k])) d.ajustes[k] = a[k];
+  for (const k of ["subrayadoColores", "ptCategorias", "ptTemas"]) if (!Array.isArray(d.ajustes[k])) d.ajustes[k] = a[k];
   d.fuentes = Array.isArray(d.fuentes) ? d.fuentes.filter((f) => f && f.id && f.url) : [];
   for (const f of d.fuentes) { f.nombre ||= dominio(f.url); f.completo = f.completo !== false; f.pausada = !!f.pausada; }
   return d;
@@ -68,11 +70,17 @@ const CATEGORIAS = {
   economia: "Economia", politica: "Política", "direitos-humanos": "Direitos humanos", justica: "Justiça", esportes: "Esportes",
   cultura: "Cultura",
 };
+const TEMAS_PT = { noticias: "Noticias (Agência Brasil)", games: "Games", anime: "Anime" };
 const SECCIONES = [
   { id: "agenda", nombre: "Agenda", app: ["semestre", "notas"],
     texto: "Las clases del día, las entregas y parciales que vienen (Semestre) y tus recordatorios (Notas)." },
   { id: "semana", nombre: "La semana", app: ["biblioteca", "paideia"],
     texto: "Solo los domingos: lo que leíste y estudiaste en la semana, y lo que viene." },
+  { id: "colombia", nombre: "Colombia",
+    texto: "Las noticias de Colombia que más medios están cubriendo desde ayer (El Tiempo, Semana, El Colombiano, Infobae, Caracol Radio, La Silla Vacía y Google Noticias). Sin loterías, deportes ni farándula.",
+    controles: [{ tipo: "numero", clave: "noticiasCuantas", etiqueta: "Noticias en cada sección", min: 1, max: 5 }] },
+  { id: "mundo", nombre: "El mundo",
+    texto: "Lo mismo con el mundo: lo que más cubren BBC Mundo, El País, DW, France 24, RFI, El Mundo, Infobae, El Tiempo y Google Noticias." },
   { id: "papers", nombre: "Papers nuevos", app: ["paideia"],
     texto: "Lo nuevo de las revistas y autores que sigues en Paideia, con el resumen completo. Si subrayas uno en el lector, llega a la bandeja de Paideia.",
     controles: [
@@ -86,9 +94,11 @@ const SECCIONES = [
       { tipo: "numero", clave: "subrayadoCuantos", etiqueta: "Cuántos", min: 1, max: 3 },
     ] },
   { id: "portugues", nombre: "Leer en portugués",
-    texto: "Un artículo reciente de Agência Brasil. Las palabras poco comunes llevan su traducción en una nota: tócala en el lector para verla.",
+    texto: "Artículos recientes en portugués de Brasil: noticias de Agência Brasil, games (MeuPlayStation, GameHall, GameBlast, Nintendo Blast) y anime (JBox, Anime United, IntoxiAnime, AnimeNew). Los temas se turnan cada día. Las palabras poco comunes llevan su traducción en una nota: tócala en el lector para verla.",
     controles: [
-      { tipo: "chips", clave: "ptCategorias", etiqueta: "Temas", opciones: CATEGORIAS },
+      { tipo: "chips", clave: "ptTemas", etiqueta: "Qué leer", opciones: TEMAS_PT },
+      { tipo: "numero", clave: "ptArticulos", etiqueta: "Artículos al día", min: 1, max: 3 },
+      { tipo: "chips", clave: "ptCategorias", etiqueta: "Temas de las noticias", opciones: CATEGORIAS },
       { tipo: "segmento", clave: "ptUmbral", etiqueta: "Notas con traducción", opciones: [[1500, "Muchas"], [2500, "Normales"], [5000, "Pocas"]] },
     ] },
   { id: "seguir", nombre: "Lo que sigues",
