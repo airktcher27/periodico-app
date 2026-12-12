@@ -75,6 +75,7 @@ local http = {
       if archivosRepo.lector then return responder(encode({ sha = "abc" })) end
       return 1, 404
     elseif ruta == "/contents/lector.json" and r.method == "PUT" then
+      if archivosRepo.fallaPut then return 1, 500 end
       local partes = {}
       while true do local x = r.source() if not x then break end partes[#partes + 1] = x end
       local cuerpo = decode(table.concat(partes))
@@ -172,6 +173,16 @@ ajustes.periodico = nil
 -- Sin configurar no pide nada.
 p:bajar(false)
 ok(#pedidos == 0, "sin configurar no toca la red")
+
+-- Si GitHub no recibe los subrayados, no se borra ninguna edición vieja (ahí siguen guardados).
+ajustes.periodico = { dueno = "u", token = "tok", carpeta = carpeta, guardar = 1 }
+archivosRepo.fallaPut = true
+p:bajar(false)
+ok(io.open(carpeta .. "/Periodico-2025-12-30.epub") ~= nil and io.open(carpeta .. "/Periodico-2025-12-31.epub") ~= nil, "si no pudo mandar los subrayados, no borra ediciones viejas")
+ok(#purgados == 0, "ni sus subrayados guardados")
+archivosRepo.fallaPut = nil
+archivosRepo.lector = nil
+os.remove(carpeta .. "/Periodico-" .. hoy .. ".epub")
 
 ajustes.periodico = { dueno = "u", token = "tok", carpeta = carpeta, guardar = 3 }
 p:bajar(false)

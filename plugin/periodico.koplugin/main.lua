@@ -26,7 +26,7 @@ local socketutil = require("socketutil")
 local T = require("ffi/util").template
 local _ = require("gettext")
 
-local VERSION = "0.1.0"
+local VERSION = "0.1.1"
 local API = "https://api.github.com/repos/"
 local PATRON = "^Periodico%-(%d%d%d%d%-%d%d%-%d%d)%.epub$"
 
@@ -210,14 +210,28 @@ function Periodico:vocabulario()
     return lista
 end
 
+-- Huella del contenido (sin la hora de envío): cambia si cambia cualquier subrayado, nota o palabra,
+-- aunque el texto mida lo mismo.
+local function huella(s)
+    local h1, h2 = 5381, 0
+    for i = 1, #s do
+        local c = s:byte(i)
+        h1 = (h1 * 33 + c) % 4294967296
+        h2 = (h2 * 31 + c) % 2147483647
+    end
+    return #s .. ":" .. h1 .. ":" .. h2
+end
+
 function Periodico:mandar(silencioso)
     local paquete = {
-        v = 1, enviado = os.time(), version = VERSION,
+        v = 1, version = VERSION,
         subrayados = self:subrayados(), vocabulario = self:vocabulario(),
     }
+    local marca = huella(json().encode(paquete))
+    paquete.enviado = os.time()
     local texto = json().encode(paquete)
     local a = self:ajustes()
-    if a.ultimoEnvio == texto:len() .. ":" .. #paquete.subrayados .. ":" .. #paquete.vocabulario and silencioso then
+    if a.ultimoEnvio == marca and silencioso then
         return true -- nada nuevo desde el último envío
     end
     local sha
@@ -229,7 +243,7 @@ function Periodico:mandar(silencioso)
     local cuerpo = { message = "Desde el lector", content = require("mime").b64(texto), branch = "main", sha = sha }
     local ok, err = self:pedir("PUT", "/contents/lector.json", { enviar = json().encode(cuerpo) })
     if not ok then return nil, err end
-    a.ultimoEnvio = texto:len() .. ":" .. #paquete.subrayados .. ":" .. #paquete.vocabulario
+    a.ultimoEnvio = marca
     self:guardarAjustes(a)
     if not silencioso then
         Notification:notify(T(_("Mandé %1 subrayados y %2 palabras."), #paquete.subrayados, #paquete.vocabulario))
@@ -259,8 +273,9 @@ function Periodico:bajar(manual)
     local ok, err = pcall(function()
         local a = self:ajustes()
         -- 1. Lo de vuelta primero (así no se pierde nada al borrar ediciones viejas).
-        local okEnvio, errEnvio = self:mandar(true)
-        if not okEnvio then logger.warn("Periódico: no se mandaron los subrayados", errEnvio) end
+        local listoEnvio, okEnvio, errEnvio = pcall(self.mandar, self, true)
+        if not listoEnvio then okEnvio, errEnvio = nil, okEnvio end
+        if not okEnvio then logger.warn("Periódico: no se mandaron los subrayados; no borro ediciones viejas", errEnvio) end
         -- 2. ¿Qué edición hay?
         local info, e = self:pedir("GET", "/contents/hoy.json?ref=ediciones", { crudo = true })
         if not info then error(e, 0) end
@@ -282,7 +297,8 @@ function Periodico:bajar(manual)
         end
         a.ultima = hoy.fecha
         self:guardarAjustes(a)
-        self:limpiar()
+        -- Si no se pudieron mandar los subrayados, no borro ediciones viejas: ahí siguen guardados.
+        if okEnvio then self:limpiar() end
         self:refrescarExplorador()
         if not yaEsta then
             if a.abrir or manual then
