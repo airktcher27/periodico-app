@@ -545,26 +545,63 @@ document.addEventListener("keydown", (e) => { if (e.target.id === "campo-ciudad"
 // --- fuentes ---
 // Periódicos y revistas con un RSS que funciona (comprobados el 12 de diciembre de 2026).
 const SUGERIDOS = [
-  { nombre: "La Silla Vacía", url: "https://www.lasillavacia.com/feed/", completo: true, texto: "Política y poder en Colombia." },
-  { nombre: "Vorágine", url: "https://voragine.co/feed/", completo: true, texto: "Periodismo de investigación colombiano, textos largos." },
-  { nombre: "Razón Pública", url: "https://razonpublica.com/feed/", completo: true, texto: "Análisis de académicos sobre Colombia, cada semana." },
-  { nombre: "Semana · Opinión", url: "https://www.semana.com/arc/outboundfeeds/rss/category/opinion/?outputType=xml", completo: true, texto: "Las columnas de Semana." },
-  { nombre: "Cerosetenta", url: "https://cerosetenta.uniandes.edu.co/feed/", completo: false, texto: "Revista de la Universidad de los Andes: sociedad y cultura." },
-  { nombre: "Revista Anfibia", url: "https://www.revistaanfibia.com/feed/", completo: true, texto: "Ensayos y crónicas latinoamericanas (UNSAM, Argentina)." },
-  { nombre: "Letras Libres", url: "https://letraslibres.com/feed/", completo: false, texto: "Cultura, ideas y política en español." },
-  { nombre: "The Atlantic", url: "https://www.theatlantic.com/feed/all/", completo: true, texto: "En inglés: política, ciencia y cultura." },
-  { nombre: "The New York Times · Mundo", url: "https://rss.nytimes.com/services/xml/rss/nyt/World.xml", completo: false, texto: "En inglés: la sección internacional." },
-  { nombre: "The New Yorker", url: "https://www.newyorker.com/feed/everything", completo: false, texto: "En inglés: reportajes, crítica y ficción." },
+  { grupo: "Periódicos y revistas", nombre: "La Silla Vacía", url: "https://www.lasillavacia.com/feed/", completo: true, texto: "Política y poder en Colombia." },
+  { grupo: "Periódicos y revistas", nombre: "Vorágine", url: "https://voragine.co/feed/", completo: true, texto: "Periodismo de investigación colombiano, textos largos." },
+  { grupo: "Periódicos y revistas", nombre: "Razón Pública", url: "https://razonpublica.com/feed/", completo: true, texto: "Análisis de académicos sobre Colombia, cada semana." },
+  { grupo: "Periódicos y revistas", nombre: "Semana · Opinión", url: "https://www.semana.com/arc/outboundfeeds/rss/category/opinion/?outputType=xml", completo: true, texto: "Las columnas de Semana." },
+  { grupo: "Periódicos y revistas", nombre: "Cerosetenta", url: "https://cerosetenta.uniandes.edu.co/feed/", completo: false, texto: "Revista de la Universidad de los Andes: sociedad y cultura." },
+  { grupo: "Periódicos y revistas", nombre: "Revista Anfibia", url: "https://www.revistaanfibia.com/feed/", completo: true, texto: "Ensayos y crónicas latinoamericanas (UNSAM, Argentina)." },
+  { grupo: "Periódicos y revistas", nombre: "Letras Libres", url: "https://letraslibres.com/feed/", completo: false, texto: "Cultura, ideas y política en español." },
+  { grupo: "Periódicos y revistas", nombre: "The Atlantic", url: "https://www.theatlantic.com/feed/all/", completo: true, texto: "En inglés: política, ciencia y cultura." },
+  { grupo: "Periódicos y revistas", nombre: "The New York Times · Mundo", url: "https://rss.nytimes.com/services/xml/rss/nyt/World.xml", completo: false, texto: "En inglés: la sección internacional." },
+  { grupo: "Periódicos y revistas", nombre: "The New Yorker", url: "https://www.newyorker.com/feed/everything", completo: false, texto: "En inglés: reportajes, crítica y ficción." },
+  { grupo: "Psicología", nombre: "PsyPost", url: "https://www.psypost.org/feed/", completo: true, texto: "En inglés: estudios nuevos de psicología contados en una nota, varios al día." },
+  { grupo: "Psicología", nombre: "The Conversation · Psicología", url: "https://theconversation.com/global/topics/psychology-71/articles.atom", completo: true, texto: "En inglés: investigadores escriben sobre su propio trabajo." },
+  { grupo: "Psicología", nombre: "Mad in America", url: "https://www.madinamerica.com/feed/", completo: true, texto: "En inglés: mirada crítica a la psiquiatría y los psicofármacos." },
+  { grupo: "Psicología", nombre: "Colegio Colombiano de Psicólogos", url: "https://www.colpsic.org.co/feed/", completo: true, texto: "Noticias cortas del Colpsic, pocas al mes." },
+  { grupo: "Psicología forense y justicia", nombre: "Behavioral Sciences & the Law", url: "https://onlinelibrary.wiley.com/feed/10990798/most-recent", completo: true, texto: "En inglés: revista de psicología y derecho, el resumen de cada artículo nuevo." },
+  { grupo: "Psicología forense y justicia", nombre: "Dejusticia", url: "https://www.dejusticia.org/feed/", completo: true, texto: "Derechos, justicia y política de drogas en Colombia." },
+  { grupo: "Psicología forense y justicia", nombre: "The Marshall Project", url: "https://www.themarshallproject.org/rss/recent.rss", completo: false, texto: "En inglés: periodismo sobre el sistema penal de Estados Unidos." },
+  { grupo: "Psicología forense y justicia", nombre: "CrimeReads", url: "https://www.crimereads.com/feed/", completo: true, texto: "En inglés: crimen real y novela negra." },
+  { grupo: "Psicoanálisis", nombre: "Topía", url: "https://www.topia.com.ar/rss.xml", completo: true, texto: "Revista argentina de psicoanálisis, sociedad y cultura; artículos largos, pocos al mes." },
+  { grupo: "Datos, estadística y Python", nombre: "Experimental History", url: "https://www.experimental-history.com/feed", completo: true, texto: "En inglés: ensayos de un psicólogo sobre cómo se hace (y se deshace) la ciencia." },
+  { grupo: "Datos, estadística y Python", nombre: "Statistical Modeling (Gelman)", url: "https://statmodeling.stat.columbia.edu/feed/", completo: true, texto: "En inglés: el blog de Andrew Gelman sobre estadística en ciencias sociales." },
+  { grupo: "Datos, estadística y Python", nombre: "PyCoder's Weekly", url: "https://pycoders.com/feed", completo: true, texto: "En inglés: lo mejor de Python de la semana, una vez por semana." },
+  { grupo: "Datos, estadística y Python", nombre: "Real Python", url: "https://realpython.com/atom.xml", completo: false, texto: "En inglés: tutoriales de Python." },
+  { grupo: "Filosofía y política", nombre: "The Marginalian", url: "https://www.themarginalian.org/feed/", completo: true, texto: "En inglés: ensayos sobre libros, filosofía y arte." },
+  { grupo: "Filosofía y política", nombre: "Daily Nous", url: "https://dailynous.com/feed/", completo: true, texto: "En inglés: noticias y debates del mundo de la filosofía académica." },
+  { grupo: "Filosofía y política", nombre: "First Things", url: "https://www.firstthings.com/rss", completo: true, texto: "En inglés: revista conservadora de religión y vida pública." },
+  { grupo: "Filosofía y política", nombre: "The American Conservative", url: "https://www.theamericanconservative.com/feed/", completo: true, texto: "En inglés: conservadurismo estadounidense, crítico de la política exterior." },
+  { grupo: "Filosofía y política", nombre: "Compact", url: "https://www.compactmag.com/rss", completo: true, texto: "En inglés: revista que cruza ideas de izquierda y derecha." },
+  { grupo: "Filosofía y política", nombre: "Jacobin América Latina", url: "https://jacobinlat.com/feed/", completo: false, texto: "La izquierda socialista, en español." },
+  { grupo: "Cine", nombre: "RogerEbert.com", url: "https://www.rogerebert.com/feed", completo: true, texto: "En inglés: críticas y ensayos de cine." },
+  { grupo: "Cine", nombre: "MUBI Notebook", url: "https://mubi.com/notebook/posts.atom", completo: true, texto: "En inglés: ensayos largos de cine de autor." },
+  { grupo: "Cine", nombre: "Letterboxd Journal", url: "https://letterboxd.com/journal/rss/", completo: false, texto: "En inglés: entrevistas y listas de Letterboxd." },
+  { grupo: "Juegos de PC", nombre: "PC Gamer", url: "https://www.pcgamer.com/rss/", completo: true, texto: "En inglés: noticias y análisis de juegos de PC, muchas al día." },
+  { grupo: "Juegos de PC", nombre: "AnaitGames", url: "https://www.anaitgames.com/feed", completo: true, texto: "Juegos y cultura del videojuego, en español." },
+  { grupo: "Juegos de PC", nombre: "Aftermath", url: "https://aftermath.site/rss", completo: true, texto: "En inglés: periodismo independiente de videojuegos." },
+  { grupo: "Anime y manga", nombre: "Sakugabooru Blog", url: "https://blog.sakugabooru.com/feed/", completo: true, texto: "En inglés: ensayos largos sobre animación y animadores japoneses." },
+  { grupo: "Anime y manga", nombre: "Anime News Network", url: "https://www.animenewsnetwork.com/news/rss.xml", completo: false, texto: "En inglés: noticias de anime, manga y novelas ligeras; solo titulares." },
+  { grupo: "Anime y manga", nombre: "Ramen Para Dos", url: "https://ramenparados.com/feed/", completo: false, texto: "Noticias de manga y anime en español." },
+  { grupo: "Producción musical", nombre: "Attack Magazine", url: "https://www.attackmagazine.com/feed/", completo: true, texto: "En inglés: técnicas de producción y música electrónica." },
+  { grupo: "Producción musical", nombre: "MusicRadar", url: "https://www.musicradar.com/rss", completo: true, texto: "En inglés: producción, equipos y software." },
+  { grupo: "Producción musical", nombre: "Gearnews", url: "https://www.gearnews.com/feed/", completo: true, texto: "En inglés: sintetizadores, plugins y equipos nuevos." },
+  { grupo: "Producción musical", nombre: "Sound On Sound", url: "https://www.soundonsound.com/latest_news.xml", completo: false, texto: "En inglés: noticias de la revista clásica de grabación." },
+  { grupo: "En portugués", nombre: "Agência Pública", url: "https://apublica.org/feed/", completo: true, texto: "Periodismo de investigación brasileño. Llega sin glosario." },
+  { grupo: "En portugués", nombre: "Intercept Brasil", url: "https://www.intercept.com.br/feed/", completo: true, texto: "Investigación y política en Brasil. Llega sin glosario." },
+  { grupo: "En portugués", nombre: "Revista Pesquisa FAPESP", url: "https://revistapesquisa.fapesp.br/feed/", completo: true, texto: "Ciencia brasileña bien contada. Llega sin glosario." },
+  { grupo: "En portugués", nombre: "Quatro Cinco Um", url: "https://quatrocincoum.com.br/feed", completo: true, texto: "Revista de libros brasileña. Llega sin glosario." },
 ];
 
 function pintarSugeridos() {
   const sigo = new Set(datos.fuentes.map((f) => dominio(f.url)));
-  const libres = SUGERIDOS.filter((s) => !datos.fuentes.some((f) => f.url === s.url) && !(sigo.has(dominio(s.url)) && !/semana|nytimes/.test(s.url)));
-  $("#sugeridos").innerHTML = libres.length ? `<h2 class="subtitulo-sugeridos">Sugeridos</h2>
-    <div class="lista-fuentes">${libres.map((s) => `<div class="tarjeta tarjeta-fuente">
+  const libres = SUGERIDOS.filter((s) => !datos.fuentes.some((f) => f.url === s.url) && !(sigo.has(dominio(s.url)) && !/semana|nytimes|theconversation/.test(s.url)));
+  const grupos = [...new Set(libres.map((s) => s.grupo))];
+  $("#sugeridos").innerHTML = libres.length ? `<h2 class="subtitulo-sugeridos">Sugeridos</h2>${grupos.map((g) => `<h3 class="grupo-sugeridos">${escapar(g)}</h3>
+    <div class="lista-fuentes">${libres.filter((s) => s.grupo === g).map((s) => `<div class="tarjeta tarjeta-fuente">
       <span class="tf-info"><span class="tf-nombre">${escapar(s.nombre)}</span>
         <span class="tf-meta">${escapar(s.texto)} ${s.completo ? "Texto completo." : "Solo el comienzo."}</span></span>
-      <button type="button" class="boton" data-sugerido="${escapar(s.url)}">Seguir</button></div>`).join("")}</div>` : "";
+      <button type="button" class="boton" data-sugerido="${escapar(s.url)}">Seguir</button></div>`).join("")}</div>`).join("")}` : "";
 }
 $("#sugeridos").addEventListener("click", (e) => {
   const b = e.target.closest("[data-sugerido]");

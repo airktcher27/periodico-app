@@ -62,4 +62,5 @@ El registro de cada ronda de Actions es público, así que el generador solo esc
 ## Versiones
 
 - **0.2.0**: secciones Colombia y El mundo; games y anime en «Leer en portugués»; periódicos sugeridos en «Lo que sigues».
+- **0.2.1**: fuentes sugeridas por interés (psicología, forense, psicoanálisis, datos y Python, filosofía y política, cine, juegos de PC, anime, producción musical y portugués), todas con el feed comprobado.
 - **0.1.0**: primera versión. Generador con 9 secciones, plugin de KOReader con ida y vuelta (subrayados a Paideia, palabras al repaso) y página con los 5 estilos.
