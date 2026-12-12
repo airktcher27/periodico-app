@@ -1,6 +1,7 @@
-// Noticias de Colombia y del mundo: las que más medios están cubriendo en las últimas horas.
+// Noticias de Colombia y del mundo: las que más medios están cubriendo en las últimas 30 horas.
 // Se leen los feeds de varios medios, se agrupan los titulares que hablan de lo mismo (comparten las
-// palabras que importan: nombres, lugares, el hecho) y gana el grupo que cubren más medios distintos.
+// palabras que importan: nombres, lugares, el hecho) y gana el grupo que cubren más medios distintos;
+// a igual número de medios, el que tiene más notas.
 // Lo que ya salió en ediciones anteriores pesa la mitad, para no repetir la misma historia cada día.
 import { esc, normalizar, fechaCorta, hoyISO } from "../util.mjs";
 import { leerFeed } from "../rss.mjs";
@@ -55,43 +56,72 @@ function separarMedio(titulo) {
   const m = titulo.match(/^(.*) - ([^-]{2,40})$/);
   return m ? { titulo: m[1].trim(), medio: m[2].trim() } : { titulo, medio: "" };
 }
+// El mismo medio con otro nombre (Google Noticias dice "Revista Semana", "DW.com", "BBC").
+const ALIAS = { "revista semana": "Semana", "dw.com": "DW", "dw español": "DW", bbc: "BBC Mundo", "bbc news mundo": "BBC Mundo", "el país américa": "El País", "el pais": "El País", "infobae.com": "Infobae", "el colombiano.com": "El Colombiano" };
+const unMedio = (m) => ALIAS[normalizar(m).replace(/^(www\.)/, "")] || ALIAS[m.toLowerCase()] || m;
 
-export function parecidas(a, b) {
-  let comunes = 0;
-  for (const w of a.claves) if (b.claves.has(w)) comunes++;
-  const titulo = [...a.tit].filter((w) => b.tit.has(w)).length;
-  return (comunes >= 3 && comunes / Math.min(a.claves.size, b.claves.size) >= 0.25) || titulo >= 3 || (titulo >= 2 && comunes >= 4);
-}
-
-// Agrupa las notas que hablan de lo mismo. Cada nota entra al grupo del miembro con quien más se parece.
-export function agrupar(notas) {
-  const grupos = [];
-  for (const n of notas) {
-    const destino = grupos.find((g) => g.notas.some((m) => parecidas(n, m)));
-    if (destino) destino.notas.push(n);
-    else grupos.push({ notas: [n] });
+// Parecido entre dos notas: las palabras que comparten, pesadas por lo raras que son hoy (un apellido o
+// un pueblo pesa mucho; "gobierno" o "presidente" casi nada), sobre el total de la nota más corta.
+// Primero se arman grupos con notas muy parecidas al promedio del grupo y luego se juntan los grupos
+// que hablan de lo mismo con otras palabras. Así no se encadenan historias distintas.
+export function agrupar(notas, { umbral = 0.3, umbralGrupos = 0.2 } = {}) {
+  const N = notas.length;
+  const df = new Map();
+  for (const n of notas) for (const w of n.claves) df.set(w, (df.get(w) || 0) + 1);
+  const idf = (w) => Math.log(N / (df.get(w) || 1));
+  const peso = notas.map((n) => [...n.claves].reduce((t, w) => t + idf(w), 0) || 1);
+  const memo = new Map();
+  const sim = (i, j) => {
+    if (i === j) return 1;
+    const k = i < j ? i * N + j : j * N + i;
+    if (memo.has(k)) return memo.get(k);
+    let t = 0;
+    for (const w of notas[i].claves) if (notas[j].claves.has(w)) t += idf(w);
+    const v = t / Math.min(peso[i], peso[j]);
+    memo.set(k, v);
+    return v;
+  };
+  let grupos = [];
+  notas.forEach((_, i) => {
+    let mejor = null;
+    let mv = 0;
+    for (const g of grupos) {
+      const prom = g.reduce((t, j) => t + sim(i, j), 0) / g.length;
+      if (prom >= umbral && prom > mv) { mv = prom; mejor = g; }
+    }
+    if (mejor) mejor.push(i); else grupos.push([i]);
+  });
+  const entre = (a, b) => { let t = 0; for (const x of a) for (const y of b) t += sim(x, y); return t / (a.length * b.length); };
+  for (;;) {
+    let mejor = null;
+    for (let i = 0; i < grupos.length; i++) for (let j = i + 1; j < grupos.length; j++) {
+      const v = entre(grupos[i], grupos[j]);
+      if (v >= umbralGrupos && (!mejor || v > mejor.v)) mejor = { i, j, v };
+    }
+    if (!mejor) break;
+    grupos[mejor.i] = grupos[mejor.i].concat(grupos[mejor.j]);
+    grupos.splice(mejor.j, 1);
   }
-  for (const g of grupos) {
-    g.medios = [...new Set(g.notas.map((n) => n.medio).filter(Boolean))];
-    g.nueva = Math.max(...g.notas.map((n) => Date.parse(n.fecha) || 0));
-  }
-  return grupos;
+  return grupos.map((g) => {
+    const ns = g.map((i) => notas[i]);
+    return { notas: ns, medios: [...new Set(ns.map((n) => n.medio).filter(Boolean))], nueva: Math.max(...ns.map((n) => Date.parse(n.fecha) || 0)) };
+  });
 }
 
 export function notasDe(xml, fuente, { desde, ahora = Date.now() } = {}) {
   const { entradas } = leerFeed(xml);
   return entradas.map((e) => {
-    let { titulo, medio } = fuente.agregador ? separarMedio(e.titulo) : { titulo: e.titulo, medio: fuente.medio };
+    const { titulo, medio } = fuente.agregador ? separarMedio(e.titulo) : { titulo: e.titulo, medio: fuente.medio };
     const cuerpo = e.html || e.resumen || "";
-    const lead = textoPlano(fuente.agregador ? "" : cuerpo).split(/\s+/).slice(0, 40).join(" ");
-    return { id: e.id || e.enlace, titulo, medio, enlace: e.enlace, fecha: e.fecha, html: cuerpo, completo: e.completo, imagen: e.imagen, autor: e.autor, tit: claves(titulo), claves: claves(`${titulo} ${lead}`), agregador: !!fuente.agregador };
+    const lead = textoPlano(fuente.agregador ? "" : cuerpo).split(/\s+/).slice(0, 25).join(" ");
+    return { id: e.id || e.enlace, titulo, medio: unMedio(medio), enlace: e.enlace, fecha: e.fecha, html: cuerpo, completo: e.completo, imagen: e.imagen, autor: e.autor, claves: claves(`${titulo} ${lead}`), agregador: !!fuente.agregador };
   }).filter((n) => n.titulo && n.medio && !RUIDO.test(`${n.titulo} ${n.enlace}`) && (!n.fecha || (Date.parse(n.fecha) >= desde && Date.parse(n.fecha) <= ahora + 36e5)));
 }
 
 export function lasMasCubiertas(notas, { vistos = new Set(), cuantas = 2 } = {}) {
   const grupos = agrupar(notas).map((g) => ({
     ...g,
-    puntos: g.medios.length * (g.notas.some((n) => vistos.has(n.id)) ? 0.5 : 1) + Math.min(g.notas.length, 6) * 0.05,
+    puntos: g.medios.length * (g.notas.some((n) => vistos.has(n.id)) ? 0.5 : 1) + Math.log2(g.notas.length) * 0.2,
   }));
   return grupos.filter((g) => g.notas.some((n) => !n.agregador)).sort((a, b) => b.puntos - a.puntos || b.nueva - a.nueva).slice(0, cuantas);
 }

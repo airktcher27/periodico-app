@@ -27,7 +27,7 @@ import { resumenSemana, htmlSemana } from "./secciones/semana.mjs";
 import { subrayadosNuevos, papersSubrayados, recursosParaPaideia, vocabulario } from "./secciones/lector.mjs";
 import { runSync } from "../js/comun/sync.js";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 export const AJUSTES = () => ({
   titulo: "El Periódico",

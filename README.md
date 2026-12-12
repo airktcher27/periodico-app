@@ -9,9 +9,10 @@ Página: https://airktcher27.github.io/periodico-app/
 - **Portada**: el clima del día (lluvia por horas, temperatura a las 7, índice UV), tus cuentas regresivas de Inicio, tu viaje si hay uno cerca y avisos.
 - **Agenda**: las clases del día, las entregas y parciales que vienen (Semestre) y tus recordatorios (Notas).
 - **La semana** (domingos): lo que leíste y estudiaste, y lo que viene.
+- **Colombia** y **El mundo**: las 2 noticias (o las que elijas) que más medios están cubriendo en las últimas 30 horas. Se leen los feeds de varios medios (Colombia: El Tiempo, Semana, El Colombiano, Infobae, Caracol Radio, La Silla Vacía y Google Noticias; mundo: BBC Mundo, El País, DW, France 24, RFI, El Mundo, Infobae, El Tiempo y Google Noticias), se agrupan los titulares que hablan de lo mismo y gana el grupo que cubren más medios distintos. Se dejan por fuera loterías, deportes y farándula, y lo que ya salió pesa la mitad para no repetir. Sale el texto de la nota más completa y la lista de medios que la cubren.
 - **Papers nuevos**: lo nuevo de las revistas y autores que sigues en Paideia (OpenAlex), con el resumen completo. Si subrayas uno en el lector, al día siguiente queda en la **bandeja de Paideia**.
 - **Un subrayado tuyo**: uno de tus subrayados de Biblioteca, de los colores que elijas. No se repite hasta que salgan todos.
-- **Leer en portugués**: un artículo reciente de Agência Brasil. Las palabras poco comunes llevan su traducción en una nota al pie (tócala en el lector).
+- **Leer en portugués**: artículos recientes de Agência Brasil (noticias), de sitios de games (MeuPlayStation, GameHall, GameBlast, Nintendo Blast) y de anime (JBox, Anime United, IntoxiAnime, AnimeNew). Los temas se turnan cada día y eliges cuántos artículos salen (2 por defecto). Las palabras poco comunes llevan su traducción en una nota al pie (tócala en el lector).
 - **Lo que sigues**: lo nuevo de los blogs y revistas que agregues (RSS), con el texto completo cuando el blog lo publica.
 - **Repaso**: las preguntas de Paideia que te tocan hoy y las palabras que buscaste en el lector, con las respuestas al final.
 
@@ -54,10 +55,11 @@ El registro de cada ronda de Actions es público, así que el generador solo esc
 ## Créditos
 
 - Lista de frecuencia del portugués: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (Hermit Dave), licencia CC BY-SA 4.0, a partir de OpenSubtitles.
-- Artículos en portugués: [Agência Brasil](https://agenciabrasil.ebc.com.br/) (EBC), con atribución, como pide su licencia.
+- Artículos en portugués: [Agência Brasil](https://agenciabrasil.ebc.com.br/) (EBC), con atribución, como pide su licencia. Los de games y anime, y las noticias de Colombia y el mundo, se reproducen solo para tu lectura personal en tu repo privado, con el enlace a la fuente.
 - Papers: [OpenAlex](https://openalex.org/). Clima y ciudades: [Open-Meteo](https://open-meteo.com/). Traducciones: [MyMemory](https://mymemory.translated.net/).
 - Gatos de Gatitos y Tinta: stickers de uso libre (ver `img/gatos/LEEME.md`).
 
 ## Versiones
 
+- **0.2.0**: secciones Colombia y El mundo; games y anime en «Leer en portugués»; periódicos sugeridos en «Lo que sigues».
 - **0.1.0**: primera versión. Generador con 9 secciones, plugin de KOReader con ida y vuelta (subrayados a Paideia, palabras al repaso) y página con los 5 estilos.

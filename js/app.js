@@ -543,7 +543,41 @@ document.addEventListener("click", (e) => { if (e.target.id === "boton-buscar-ci
 document.addEventListener("keydown", (e) => { if (e.target.id === "campo-ciudad" && e.key === "Enter") { e.preventDefault(); buscarCiudad(); } });
 
 // --- fuentes ---
+// Periódicos y revistas con un RSS que funciona (comprobados el 12 de diciembre de 2026).
+const SUGERIDOS = [
+  { nombre: "La Silla Vacía", url: "https://www.lasillavacia.com/feed/", completo: true, texto: "Política y poder en Colombia." },
+  { nombre: "Vorágine", url: "https://voragine.co/feed/", completo: true, texto: "Periodismo de investigación colombiano, textos largos." },
+  { nombre: "Razón Pública", url: "https://razonpublica.com/feed/", completo: true, texto: "Análisis de académicos sobre Colombia, cada semana." },
+  { nombre: "Semana · Opinión", url: "https://www.semana.com/arc/outboundfeeds/rss/category/opinion/?outputType=xml", completo: true, texto: "Las columnas de Semana." },
+  { nombre: "Cerosetenta", url: "https://cerosetenta.uniandes.edu.co/feed/", completo: false, texto: "Revista de la Universidad de los Andes: sociedad y cultura." },
+  { nombre: "Revista Anfibia", url: "https://www.revistaanfibia.com/feed/", completo: true, texto: "Ensayos y crónicas latinoamericanas (UNSAM, Argentina)." },
+  { nombre: "Letras Libres", url: "https://letraslibres.com/feed/", completo: false, texto: "Cultura, ideas y política en español." },
+  { nombre: "The Atlantic", url: "https://www.theatlantic.com/feed/all/", completo: true, texto: "En inglés: política, ciencia y cultura." },
+  { nombre: "The New York Times · Mundo", url: "https://rss.nytimes.com/services/xml/rss/nyt/World.xml", completo: false, texto: "En inglés: la sección internacional." },
+  { nombre: "The New Yorker", url: "https://www.newyorker.com/feed/everything", completo: false, texto: "En inglés: reportajes, crítica y ficción." },
+];
+
+function pintarSugeridos() {
+  const sigo = new Set(datos.fuentes.map((f) => dominio(f.url)));
+  const libres = SUGERIDOS.filter((s) => !datos.fuentes.some((f) => f.url === s.url) && !(sigo.has(dominio(s.url)) && !/semana|nytimes/.test(s.url)));
+  $("#sugeridos").innerHTML = libres.length ? `<h2 class="subtitulo-sugeridos">Sugeridos</h2>
+    <div class="lista-fuentes">${libres.map((s) => `<div class="tarjeta tarjeta-fuente">
+      <span class="tf-info"><span class="tf-nombre">${escapar(s.nombre)}</span>
+        <span class="tf-meta">${escapar(s.texto)} ${s.completo ? "Texto completo." : "Solo el comienzo."}</span></span>
+      <button type="button" class="boton" data-sugerido="${escapar(s.url)}">Seguir</button></div>`).join("")}</div>` : "";
+}
+$("#sugeridos").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-sugerido]");
+  const s = b && SUGERIDOS.find((x) => x.url === b.dataset.sugerido);
+  if (!s) return;
+  datos.fuentes.push({ id: nuevoId(), url: s.url, nombre: s.nombre, completo: s.completo, pausada: false });
+  guardar();
+  pintarFuentes();
+  mostrarToast(`Sigues ${s.nombre}.`);
+});
+
 function pintarFuentes() {
+  pintarSugeridos();
   const caja = $("#lista-fuentes");
   const fallaron = new Set(edicion.hoy?.fuentesFallaron || []);
   if (!datos.fuentes.length) {

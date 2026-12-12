@@ -309,6 +309,8 @@ html[data-estilo="gatitos"] .edicion-hoy .boton:not(.primario) { background: var
 .resultados-ciudad:empty { display: none; }
 
 /* ----- Fuentes ----- */
+.subtitulo-sugeridos { font-size: 1.05rem; margin: 26px 0 10px; color: var(--texto-2); font-weight: 600; }
+#sugeridos .tarjeta-fuente { cursor: default; }
 .tarjeta-fuente { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer; }
 .tarjeta-fuente:hover { border-color: color-mix(in srgb, var(--acento) 60%, var(--borde)); }
 .tarjeta-fuente[data-pausada="true"] { opacity: 0.6; }
