@@ -66,6 +66,7 @@ El registro de cada ronda de Actions es público, así que el generador solo esc
 - **0.2.2**: «Bajar el plugin» vuelve a funcionar (faltaba .nojekyll y GitHub Pages no publicaba _meta.lua); si falla, dice qué archivo.
 - **0.2.3**: «Lo que sigues» separado por fuente, cada una con su entrada en el índice del EPUB y en la portada.
 - **0.2.4**: la edición ya no falla cuando el lector manda sus listas vacías como {} (así las codifica KOReader).
+- **0.2.7**: un disparo de afuera (por ejemplo cron-job.org) con la entrada `programada` en `true` cuenta como la edición de las 5:17, así sale a tiempo aunque GitHub se atrase.
 - **0.2.6** (plugin 0.1.2): la edición de las 5:17 se rehace aunque ya hayas hecho la de hoy a mano (antes se la saltaba), y trae otra vez lo que salió en la tuya más lo nuevo. El plugin baja esa versión aunque mida lo mismo, no la cambia mientras la estés leyendo y sigue mandando lo que subrayaste en la anterior. Vuelve a bajar el plugin desde la pestaña **Lector** para tenerlo.
 - **0.2.5** (plugin 0.1.1): si el lector no logra mandar tus subrayados, ya no borra las ediciones viejas (antes podías perder subrayados de una edición borrada). Además nota cualquier cambio en un subrayado o una nota, aunque el texto mida lo mismo. Vuelve a bajar el plugin desde la pestaña **Lector** para tenerlo.
 - **0.1.0**: primera versión. Generador con 9 secciones, plugin de KOReader con ida y vuelta (subrayados a Paideia, palabras al repaso) y página con los 5 estilos.
