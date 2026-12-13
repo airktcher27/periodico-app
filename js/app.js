@@ -22,6 +22,8 @@ const ESTILOS = [
   { id: "tinta", nombre: "Tinta", muestra: ["#ffffff", "#111111", "#e4e3de", "#111111"],
     letra: "Montserrat, Nunito, sans-serif", peso: 800,
     fuentes: "family=Montserrat:wght@500;600;700;800&family=Nunito:wght@400;600;700;800" },
+  // Sobrio (base común diseno-apps): fuentes: null → la letra viene en css/fuentes-sobrio.css.
+  ...(window.Apariencia ? [window.Apariencia.ESTILO_SOBRIO] : []),
 ];
 function estiloCompartido() {
   try { const e = localStorage.getItem("apps:estilo"); if (ESTILOS.some((x) => x.id === e)) return e; } catch {}
@@ -159,9 +161,11 @@ function aplicarApariencia() {
   raiz.dataset.estilo = estilo.id;
   raiz.dataset.modo = modo;
   raiz.dataset.tema = modo === "claro" ? "claro" : "oscuro";
-  const href = `https://fonts.googleapis.com/css2?${estilo.fuentes}&display=swap`;
   const enlace = $("#fuentes-estilo");
-  if (enlace && enlace.href !== href) enlace.href = href;
+  if (enlace && estilo.fuentes) {
+    const href = `https://fonts.googleapis.com/css2?${estilo.fuentes}&display=swap`;
+    if (enlace.href !== href) enlace.href = href;
+  } else if (enlace) enlace.removeAttribute("href");
   const fondo = getComputedStyle(raiz).getPropertyValue("--bg").trim() || "#1a1d18";
   $('meta[name="theme-color"]').setAttribute("content", fondo);
   try {
@@ -170,6 +174,17 @@ function aplicarApariencia() {
   } catch {}
 }
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => aplicarApariencia());
+// Otro tono de Sobrio (aquí o en otra app): el color de la barra del celular sigue al fondo nuevo.
+document.addEventListener("apariencia:cambio", () => { if (listo) aplicarApariencia(); });
+
+// ---------- movimiento (base común: js/movimiento.js) ----------
+// Al abrir la página, las tarjetas entran escalonadas (efecto 1); después, las de listas largas
+// aparecen al llegar a ellas (S1). Lo que se repinta ya a la vista no se vuelve a animar.
+const INICIO = performance.now();
+function claseEntrada(i) {
+  if (i < 6) return performance.now() - INICIO < 1500 ? ` mv-entra" style="--i:${i + 2}` : "";
+  return " mv-aparece";
+}
 
 // ---------- GitHub: lo que arma el generador ----------
 function configGithub() {
@@ -355,32 +370,37 @@ function pintar() {
 let vista = preferencia("vista", "secciones");
 function pintarVista() {
   for (const b of $$("#pestanas [data-vista]")) b.setAttribute("aria-pressed", String(b.dataset.vista === vista));
-  for (const v of ["secciones", "fuentes", "ediciones", "lector"]) $(`#vista-${v}`).classList.toggle("oculto", v !== vista);
+  for (const v of VISTAS) $(`#vista-${v}`).classList.toggle("oculto", v !== vista);
 }
+const VISTAS = ["secciones", "fuentes", "ediciones", "lector"];
 $("#pestanas").addEventListener("click", (e) => {
   const b = e.target.closest("[data-vista]");
   if (!b) return;
+  const antes = VISTAS.indexOf(vista);
   vista = b.dataset.vista;
   guardarPreferencia("vista", vista);
-  pintarVista();
+  const ahora = VISTAS.indexOf(vista);
+  // Cambio de pestaña con un deslizamiento (efecto 4).
+  if (window.Movimiento && ahora !== antes) Movimiento.transicion(() => pintarVista(), { direccion: ahora < antes ? "atras" : "adelante" });
+  else pintarVista();
 });
 
 const plural = (n, uno, varios = uno + "s") => `${n} ${n === 1 ? uno : varios}`;
 
 function pintarHoy() {
   const caja = $("#hoy");
-  caja.className = "edicion-hoy tarjeta-destacada";
+  caja.classList.add("edicion-hoy", "tarjeta-destacada");
   if (!configGithub()) {
     caja.innerHTML = `<p class="antetitulo">${escapar(datos.ajustes.titulo)}</p>
       <h2 class="edicion-titulo">${escapar(capital(fechaLarga(hoyISO())))}</h2>
       <p class="edicion-estado">Cada mañana a las 5:17 se arma tu edición y llega sola a tu lector. Conecta tu repo privado <b>periodico-datos</b> para verla y ajustarla aquí.</p>
-      <div class="botones-fila"><button class="boton primario" data-accion-app="conectar">Conectar</button></div>`;
+      <div class="botones-fila"><button class="boton mv-presiona primario" data-accion-app="conectar">Conectar</button></div>`;
     return;
   }
   if (!edicion.cargado) { caja.innerHTML = `<p class="antetitulo">Edición de hoy</p><p class="edicion-estado">Buscando…</p>`; return; }
   if (edicion.error) {
     caja.innerHTML = `<p class="antetitulo">Edición de hoy</p><p class="edicion-estado texto-alerta">${escapar(edicion.error)}</p>
-      <div class="botones-fila"><button class="boton" data-accion-app="recargar">Reintentar</button></div>`;
+      <div class="botones-fila"><button class="boton mv-presiona" data-accion-app="recargar">Reintentar</button></div>`;
     return;
   }
   const h = edicion.hoy;
@@ -404,9 +424,9 @@ function pintarHoy() {
     ${secciones}
     ${avisos.length ? `<div class="avisos-edicion">${avisos.map((a) => `<p>${escapar(a)}</p>`).join("")}</div>` : ""}
     <div class="botones-fila">
-      ${h ? `<button class="boton primario" data-accion-app="leer">Leer aquí</button>
-      <button class="boton" data-accion-app="bajar-hoy">Bajar el EPUB</button>` : ""}
-      <button class="boton" data-accion-app="hacer-hoy" ${trabajando ? "disabled" : ""}>${esDeHoy ? "Rehacer la de hoy" : "Hacer la de hoy"}</button>
+      ${h ? `<button class="boton mv-presiona primario" data-accion-app="leer">Leer aquí</button>
+      <button class="boton mv-presiona" data-accion-app="bajar-hoy">Bajar el EPUB</button>` : ""}
+      <button class="boton mv-presiona" data-accion-app="hacer-hoy" ${trabajando ? "disabled" : ""}>${esDeHoy ? "Rehacer la de hoy" : "Hacer la de hoy"}</button>
     </div>`;
 }
 const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -446,16 +466,16 @@ function pintarSecciones() {
     <div class="fila-campos">
       <label class="campo"><span>Nombre del periódico</span><input type="text" id="campo-titulo" maxlength="40" value="${escapar(a.titulo)}" autocomplete="off"></label>
       <div class="campo"><span>Ciudad del clima</span>
-        <span class="con-boton"><input type="text" id="campo-ciudad" value="${escapar(a.ciudad.nombre)}" autocomplete="off"><button type="button" class="boton" id="boton-buscar-ciudad">Buscar</button></span>
+        <span class="con-boton"><input type="text" id="campo-ciudad" value="${escapar(a.ciudad.nombre)}" autocomplete="off"><button type="button" class="boton mv-presiona" id="boton-buscar-ciudad">Buscar</button></span>
         <div class="resultados-ciudad" id="resultados-ciudad"></div></div>
     </div>
     <div class="ts-controles" style="margin-top:0">${controlHTML({ tipo: "numero", clave: "guardar", etiqueta: "Ediciones que se guardan en GitHub", min: 3, max: 30 })}</div>`;
-  $("#lista-secciones").innerHTML = SECCIONES.map((s) => {
+  $("#lista-secciones").innerHTML = SECCIONES.map((s, i) => {
     const on = a.secciones[s.id] !== false;
     const fuentes = s.fuentes ? (datos.fuentes.filter((f) => !f.pausada).length
       ? `<p class="ts-texto">Sigues ${plural(datos.fuentes.filter((f) => !f.pausada).length, "fuente")}. <button type="button" class="enlace" data-ir="fuentes">Ver y agregar</button></p>`
       : `<p class="ts-falta">Todavía no sigues ningún blog ni revista. <button type="button" class="enlace" data-ir="fuentes">Agregar uno</button></p>`) : "";
-    return `<article class="tarjeta tarjeta-seccion" data-seccion="${s.id}" data-apagada="${!on}">
+    return `<article class="tarjeta tarjeta-seccion${claseEntrada(i)}" data-seccion="${s.id}" data-apagada="${!on}">
       <div class="ts-cabeza"><span class="ts-nombre">${escapar(s.nombre)}</span>
         <label class="interruptor" title="${on ? "Sale" : "No sale"}"><input type="checkbox" data-encender="${s.id}" ${on ? "checked" : ""} aria-label="${escapar(s.nombre)}"><span></span></label></div>
       <p class="ts-texto">${escapar(s.texto)}</p>
@@ -603,7 +623,7 @@ function pintarSugeridos() {
     <div class="lista-fuentes">${libres.filter((s) => s.grupo === g).map((s) => `<div class="tarjeta tarjeta-fuente">
       <span class="tf-info"><span class="tf-nombre">${escapar(s.nombre)}</span>
         <span class="tf-meta">${escapar(s.texto)} ${s.completo ? "Texto completo." : "Solo el comienzo."}</span></span>
-      <button type="button" class="boton" data-sugerido="${escapar(s.url)}">Seguir</button></div>`).join("")}</div>`).join("")}` : "";
+      <button type="button" class="boton mv-presiona" data-sugerido="${escapar(s.url)}">Seguir</button></div>`).join("")}</div>`).join("")}` : "";
 }
 $("#sugeridos").addEventListener("click", (e) => {
   const b = e.target.closest("[data-sugerido]");
@@ -623,7 +643,7 @@ function pintarFuentes() {
     caja.innerHTML = `<div class="vacio-grande"><p><b>Todavía no sigues nada.</b></p><p>Agrega blogs, revistas o boletines (Substack, Aeon, Psyche, el blog de tu profe…) y lo nuevo te llega cada mañana en «Lo que sigues».</p></div>`;
     return;
   }
-  caja.innerHTML = datos.fuentes.map((f) => `<button type="button" class="tarjeta tarjeta-fuente" data-fuente="${escapar(f.id)}" data-pausada="${f.pausada}">
+  caja.innerHTML = datos.fuentes.map((f, i) => `<button type="button" class="tarjeta tarjeta-fuente mv-vivo${claseEntrada(i)}" data-fuente="${escapar(f.id)}" data-pausada="${f.pausada}">
     <span class="tf-info"><span class="tf-nombre">${escapar(f.nombre)}</span>
       <span class="tf-meta">${escapar(dominio(f.url))} · ${f.completo ? "texto completo" : "solo el comienzo"}${f.pausada ? " · en pausa" : ""}${fallaron.has(f.nombre) ? ` · <span class="tf-error">no respondió hoy</span>` : ""}</span></span>
     <span class="pildora">${f.pausada ? "Pausada" : "Editar"}</span></button>`).join("");
@@ -646,7 +666,7 @@ function abrirFuente(id = null) {
   $("#error-fuente").textContent = "";
   let pausa = $("#boton-pausar-fuente");
   if (!pausa) {
-    pausa = Object.assign(document.createElement("button"), { type: "button", className: "boton", id: "boton-pausar-fuente" });
+    pausa = Object.assign(document.createElement("button"), { type: "button", className: "boton mv-presiona", id: "boton-pausar-fuente" });
     $("#boton-borrar-fuente").after(pausa);
   }
   pausa.classList.toggle("oculto", !fuente);
@@ -709,10 +729,10 @@ function pintarEdiciones() {
   if (!edicion.cargado) { caja.innerHTML = `<p class="ayuda">Buscando…</p>`; return; }
   const lista = edicion.indice || [];
   if (!lista.length) { caja.innerHTML = `<div class="vacio-grande"><p>Todavía no hay ediciones.</p></div>`; return; }
-  caja.innerHTML = lista.map((e) => `<div class="tarjeta fila-edicion">
+  caja.innerHTML = lista.map((e, i) => `<div class="tarjeta fila-edicion${claseEntrada(i)}">
     <span class="fe-info"><span class="fe-titulo">${escapar(capital(fechaLarga(e.fecha)))}</span>
       <span class="fe-meta">N.º ${escapar(e.numero)} · ${plural((e.secciones || []).filter((s) => s.id !== "portada" && s.id !== "respuestas").length, "sección", "secciones")} · ${escapar(tamano(e.bytes || 0))}</span></span>
-    <button type="button" class="boton" data-bajar="${escapar(e.nombre)}">Bajar</button></div>`).join("")
+    <button type="button" class="boton mv-presiona" data-bajar="${escapar(e.nombre)}">Bajar</button></div>`).join("")
     + `<p class="ayuda">Se guardan las últimas ${escapar(datos.ajustes.guardar)} en GitHub; en el lector, las que elijas en el plugin.</p>`;
 }
 $("#lista-ediciones").addEventListener("click", (e) => {
@@ -743,7 +763,7 @@ function pintarLector() {
       <ol class="pasos">
         <li>Crea un token solo para el lector en <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained tokens</a>: acceso solo a <b>periodico-datos</b>, permiso <b>Contents: Read and write</b>. Que sea distinto del de esta página: si pierdes el lector, borras ese y nada más.</li>
         <li>Pégalo aquí para que vaya dentro del plugin y no tengas que escribirlo en el lector. No se guarda en esta página ni se sube a ningún lado:
-          <label class="campo" style="margin-top:6px"><span class="con-boton"><input type="password" id="token-lector" placeholder="github_pat_…" autocomplete="off" spellcheck="false"><button type="button" class="boton primario" id="boton-plugin">Bajar el plugin</button></span></label></li>
+          <label class="campo" style="margin-top:6px"><span class="con-boton"><input type="password" id="token-lector" placeholder="github_pat_…" autocomplete="off" spellcheck="false"><button type="button" class="boton mv-presiona primario" id="boton-plugin">Bajar el plugin</button></span></label></li>
         <li>Conecta el PocketBook al computador por USB y descomprime el zip dentro de <code>applications/koreader/plugins/</code> (queda la carpeta <code>periodico.koplugin</code>).</li>
         <li>Desconéctalo y reinicia KOReader. Lo encuentras en <b>🛠 Herramientas → Más herramientas → Periódico</b>.</li>
       </ol>
@@ -828,16 +848,21 @@ const TEXTO_SYNC = {
 
 function pintarEstadoSync(e, mensaje) {
   const b = $("#boton-sync");
+  const punto = $(".punto", b);
+  if (e === ESTADOS.SINCRONIZADO) {
+    // El check se dibuja cada vez que termina de sincronizar (efecto 12).
+    if (b.dataset.estado !== e || !punto.firstChild) punto.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><path class="mv-trazo" pathLength="1" d="M2.4 6.3 4.9 8.7 9.6 3.5"/></svg>`;
+  } else punto.textContent = "";
   b.dataset.estado = e;
   $(".texto", b).textContent = TEXTO_SYNC[e] || e;
   b.title = mensaje || TEXTO_SYNC[e] || "";
   const avisos = $("#avisos");
   if (e === ESTADOS.ERROR) {
-    avisos.innerHTML = `<div class="aviso alerta"><p><b>No se pudo sincronizar.</b> ${escapar(mensaje)}</p>
-      <button class="boton" data-accion-app="reintentar">Reintentar</button></div>`;
+    avisos.innerHTML = `<div class="mv-aviso aviso alerta"><p><b>No se pudo sincronizar.</b> ${escapar(mensaje)}</p>
+      <button class="boton mv-presiona" data-accion-app="reintentar">Reintentar</button></div>`;
   } else if (e === ESTADOS.BLOQUEADO) {
-    avisos.innerHTML = `<div class="aviso alerta"><p>${escapar(mensaje || "Escribe tu contraseña de cifrado para sincronizar en este dispositivo.")}</p>
-      <button class="boton primario" data-accion-app="desbloquear">Escribir contraseña</button></div>`;
+    avisos.innerHTML = `<div class="mv-aviso aviso alerta"><p>${escapar(mensaje || "Escribe tu contraseña de cifrado para sincronizar en este dispositivo.")}</p>
+      <button class="boton mv-presiona primario" data-accion-app="desbloquear">Escribir contraseña</button></div>`;
   } else avisos.innerHTML = "";
   if ($("#dialogo-ajustes").open) { pintarAjustesSync(); pintarAjustesGenerador(); }
 }
@@ -847,12 +872,12 @@ let temporizadorToast;
 function mostrarToast(texto, { largo = false } = {}) {
   document.querySelector(".toast")?.remove();
   const t = document.createElement("div");
-  t.className = "toast";
+  t.className = "toast mv-aviso";
   t.setAttribute("role", "status");
   t.innerHTML = `<span>${escapar(texto)}</span>`;
   (document.querySelector("dialog[open]") || document.body).append(t);
   clearTimeout(temporizadorToast);
-  temporizadorToast = setTimeout(() => t.remove(), largo ? 7000 : 3500);
+  temporizadorToast = setTimeout(() => (window.Movimiento ? Movimiento.quitar(t) : t.remove()), largo ? 7000 : 3500);
 }
 
 // ---------- clics generales ----------
@@ -905,22 +930,33 @@ function abrirAjustes() {
 
 function pintarAjustesApariencia() {
   for (const b of $("#opciones-tema").children) b.setAttribute("aria-pressed", String(b.dataset.tema === temaDispositivo()));
+  $("#seccion-tono").classList.toggle("oculto", datos.ajustes.estilo !== "sobrio" || !window.Apariencia);
+  if (window.Apariencia) {
+    Apariencia.pintarTonos($("#opciones-tono"));
+    Apariencia.pintarMovimiento($("#opciones-movimiento"));
+  }
   $("#opciones-estilo").innerHTML = ESTILOS.map((x) => `<button type="button" class="estilo-opcion" data-estilo="${x.id}" aria-pressed="${x.id === datos.ajustes.estilo}">
     <span class="mini" style="background:${x.muestra[0]}" aria-hidden="true"><i style="background:${x.muestra[1]}"></i><i style="background:${x.muestra[2]}"></i><i style="background:${x.muestra[3]}"></i></span>
     <span class="nombre-estilo" style="font-family:${x.letra};font-weight:${x.peso}">${x.nombre}</span></button>`).join("");
 }
+// El estilo o modo nuevo se extiende en círculo desde el botón (efecto 11).
+function conCirculo(evento, cambio) {
+  if (window.Movimiento) Movimiento.cambiarTema(evento, cambio);
+  else cambio();
+}
+
 $("#opciones-tema").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tema]");
   if (!b) return;
   try { localStorage.setItem(K_TEMA, b.dataset.tema); } catch {}
-  aplicarApariencia();
+  conCirculo(e, aplicarApariencia);
   pintarAjustesApariencia();
 });
 $("#opciones-estilo").addEventListener("click", (e) => {
   const b = e.target.closest("[data-estilo]");
   if (!b) return;
   datos.ajustes.estilo = b.dataset.estilo;
-  aplicarApariencia();
+  conCirculo(e, aplicarApariencia);
   pintarAjustesApariencia();
   guardar();
 });
@@ -1014,17 +1050,17 @@ function pintarAjustesSync() {
   const botones = $("#botones-sync");
   if (!c) {
     info.textContent = "No está conectada: tus ajustes viven solo en este dispositivo y el generador no los ve.";
-    botones.innerHTML = `<button class="boton primario" data-accion-app="conectar">Conectar con GitHub</button>`;
+    botones.innerHTML = `<button class="boton mv-presiona primario" data-accion-app="conectar">Conectar con GitHub</button>`;
     return;
   }
   const cuandoSync = sync.ultimaSincronizacion ? new Date(sync.ultimaSincronizacion).toLocaleString("es-CO") : "aún no";
   info.innerHTML = `Conectada a <code>${escapar(c.usuario)}/${escapar(c.repo)}</code> · ${escapar(TEXTO_SYNC[sync.estado])} · última revisión: ${escapar(cuandoSync)}`;
   botones.innerHTML = `
-    <button class="boton" data-accion-app="sincronizar-ya">Sincronizar ahora</button>
-    ${sync.estado === ESTADOS.BLOQUEADO ? `<button class="boton" data-accion-app="desbloquear">Escribir contraseña</button>` : ""}
-    <button class="boton" data-accion-app="conectar">Cambiar conexión</button>
-    <button class="boton" data-accion-app="olvidar-clave">Olvidar contraseña aquí</button>
-    <button class="boton peligro" data-accion-app="desconectar">Desconectar</button>`;
+    <button class="boton mv-presiona" data-accion-app="sincronizar-ya">Sincronizar ahora</button>
+    ${sync.estado === ESTADOS.BLOQUEADO ? `<button class="boton mv-presiona" data-accion-app="desbloquear">Escribir contraseña</button>` : ""}
+    <button class="boton mv-presiona" data-accion-app="conectar">Cambiar conexión</button>
+    <button class="boton mv-presiona" data-accion-app="olvidar-clave">Olvidar contraseña aquí</button>
+    <button class="boton mv-presiona peligro" data-accion-app="desconectar">Desconectar</button>`;
 }
 
 // ---------- conectar / contraseña ----------

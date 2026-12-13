@@ -20,7 +20,7 @@ Página: https://airktcher27.github.io/periodico-app/
 
 - **El generador** (`generador/generar.mjs`) lo corre GitHub Actions cada mañana a las 5:17 de Bogotá (y otra vez a las 6:17 por si GitHub retrasó la primera). Si ya hiciste la de hoy a mano, la de las 5:17 la vuelve a armar con lo más nuevo. Lee tus apps (descifra con las contraseñas que pongas como secretos), arma el EPUB y lo deja en la rama `ediciones` del repo privado `periodico-datos`. Si configuras ntfy, te avisa al celular.
 - **El plugin de KOReader** (`plugin/periodico.koplugin`) baja la edición apenas el lector tiene wifi, guarda las últimas que elijas en la carpeta `Periódico` y manda de vuelta tus subrayados del periódico y las palabras que buscas (`lector.json` en `periodico-datos`).
-- **La página** (esta app) es donde eliges qué secciones salen y cuánto traen, agregas blogs, lees la edición en el celular o el PC, bajas ediciones anteriores y bajas el plugin. Tiene los 5 estilos de tus apps (Sereno, Daylight, Panel, Gatitos y Tinta) en claro, oscuro y Negro. Tus ajustes van cifrados en `periodico-datos/datos.enc.json`, como en tus otras apps.
+- **La página** (esta app) es donde eliges qué secciones salen y cuánto traen, agregas blogs, lees la edición en el celular o el PC, bajas ediciones anteriores y bajas el plugin. Tiene los 6 estilos de tus apps (Sereno, Daylight, Panel, Gatitos, Tinta y Sobrio con sus 12 tonos) en claro, oscuro y Negro, y el ajuste de Movimiento que comparten. Tus ajustes van cifrados en `periodico-datos/datos.enc.json`, como en tus otras apps.
 
 ## Ponerlo a andar (una sola vez)
 
@@ -61,6 +61,9 @@ El registro de cada ronda de Actions es público, así que el generador solo esc
 
 ## Versiones
 
+- **0.3.0**: estilo Sobrio y movimiento en la página (base común de tus apps). Solo cambia la página: el generador, la edición diaria y el plugin del lector siguen igual.
+  - Ajustes → Estilo trae **Sobrio**; con Sobrio aparece la fila **Tono** (12 colores). Nueva fila **Movimiento**: Según el sistema, Completo, Suave o Apagado (vale para todas tus apps en este equipo).
+  - La edición de hoy y las tarjetas entran escalonadas al abrir, los blogs se levantan al pasar el cursor y los botones se hunden al tocarlos; las pestañas cambian con un deslizamiento; los diálogos y avisos entran y salen suaves; el estilo y el modo nuevos se extienden en círculo desde el botón; «Sincronizado» dibuja un check; en listas largas las tarjetas aparecen al llegar y sale un botón para volver arriba.
 - **0.2.0**: secciones Colombia y El mundo; games y anime en «Leer en portugués»; periódicos sugeridos en «Lo que sigues».
 - **0.2.1**: fuentes sugeridas por interés (psicología, forense, psicoanálisis, datos y Python, filosofía y política, cine, juegos de PC, anime, producción musical y portugués), todas con el feed comprobado.
 - **0.2.2**: «Bajar el plugin» vuelve a funcionar (faltaba .nojekyll y GitHub Pages no publicaba _meta.lua); si falla, dice qué archivo.
