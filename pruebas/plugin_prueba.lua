@@ -53,6 +53,7 @@ end
 -- ---------- GitHub de mentira ----------
 local pedidos, archivosRepo = {}, { ["lector.json@main"] = nil }
 local EPUB = string.rep("EPUBDATA", 100)
+local servido = { epub = EPUB, sha = "s1", programada = false }
 local hoy = os.date("%Y-%m-%d")
 local function b64dec(d)
   local b = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -67,10 +68,10 @@ local http = {
     local ruta = r.url:match("/repos/u/periodico%-datos(.*)$")
     local function responder(cuerpo) r.sink(cuerpo) r.sink(nil) return 1, 200 end
     if ruta == "/contents/hoy.json?ref=ediciones" then
-      return responder(encode({ fecha = hoy, numero = 8, nombre = "Periodico-" .. hoy .. ".epub", bytes = #EPUB }))
+      return responder(encode({ fecha = hoy, numero = 8, nombre = "Periodico-" .. hoy .. ".epub", bytes = #servido.epub, sha = servido.sha, programada = servido.programada }))
     elseif ruta == "/contents/hoy.epub?ref=ediciones" then
       assert(r.headers.Accept:find("raw"), "el EPUB se pide crudo")
-      return responder(EPUB)
+      return responder(servido.epub)
     elseif ruta == "/contents/lector.json?ref=main" then
       if archivosRepo.lector then return responder(encode({ sha = "abc" })) end
       return 1, 404
@@ -212,6 +213,52 @@ ok(notificado[#notificado]:find("Ya tienes"), "dice que ya está")
 -- Envío manual con sha del archivo existente.
 p:mandar(false)
 ok(archivosRepo.sha == "abc", "usa el sha del lector.json que ya existe")
+
+-- La de hoy se hizo a mano: más tarde llega la del horario, del mismo tamaño, y la reemplaza.
+ok(ajustes.periodico.programada == false and ajustes.periodico.sha == "s1", "recuerda que la bajada era la hecha a mano")
+if tonumber(os.date("%H")) >= 5 then
+  local n = #programado
+  p:quizasBajar()
+  ok(#programado == n, "no vuelve a mirar enseguida")
+  ajustes.periodico.revisado = os.time() - 3600
+  p:quizasBajar()
+  ok(#programado == n + 1, "con la de hoy hecha a mano, vuelve a mirar si llegó la del horario")
+end
+local nombreHoy = "Periodico-" .. hoy .. ".epub"
+anotaciones[nombreHoy] = { { drawer = "lighten", text = "subrayado de la hecha a mano", color = "purple" } }
+local NUEVO = string.rep("EPUBNUEV", 100)
+servido.epub, servido.sha, servido.programada = NUEVO, "s2", true
+-- Mientras está abierto, no lo reemplaza.
+p.ui.document = { file = ruta }
+p:bajar(true)
+f = io.open(ruta, "rb")
+ok(f and f:read("*a") == EPUB, "no reemplaza el periódico abierto") if f then f:close() end
+ok(notificado[#notificado]:find("Ciérralo"), "dice que lo cierre para tener la nueva")
+p.ui.document = nil
+-- Si no se pueden mandar sus subrayados nuevos, tampoco.
+table.insert(anotaciones[nombreHoy], { drawer = "lighten", text = "otro subrayado de la hecha a mano" })
+archivosRepo.fallaPut = true
+p:bajar(false)
+f = io.open(ruta, "rb")
+ok(f and f:read("*a") == EPUB, "no lo reemplaza si no pudo mandar los subrayados") if f then f:close() end
+archivosRepo.fallaPut = nil
+local purgadosAntes = #purgados
+p:bajar(false)
+f = io.open(ruta, "rb")
+ok(f and f:read("*a") == NUEVO, "baja la versión del horario aunque mida lo mismo") if f then f:close() end
+ok(purgados[#purgados] == nombreHoy and #purgados == purgadosAntes + 1, "borra las marcas viejas de esa edición")
+ok(ajustes.periodico.programada == true and ajustes.periodico.sha == "s2", "ya tiene la del horario")
+ok(notificado[#notificado]:find("se actualizó"), "avisa que se actualizó")
+anotaciones[nombreHoy] = nil
+local n2 = #programado
+p:quizasBajar()
+ok(#programado == n2, "con la del horario ya no vuelve a mirar")
+p:mandar(false)
+local sigue = false
+local cuantos = 0
+for _, s in ipairs(archivosRepo.lector.subrayados) do if s.texto:find("de la hecha a mano") and s.edicion == hoy then cuantos = cuantos + 1 end end
+sigue = cuantos == 2
+ok(sigue, "lo subrayado en la versión anterior se sigue mandando")
 
 -- Menú.
 local menu = {}

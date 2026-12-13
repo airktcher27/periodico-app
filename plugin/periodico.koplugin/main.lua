@@ -26,7 +26,7 @@ local socketutil = require("socketutil")
 local T = require("ffi/util").template
 local _ = require("gettext")
 
-local VERSION = "0.1.1"
+local VERSION = "0.1.2"
 local API = "https://api.github.com/repos/"
 local PATRON = "^Periodico%-(%d%d%d%d%-%d%d%-%d%d)%.epub$"
 
@@ -161,26 +161,47 @@ function Periodico:deHoy()
 end
 
 -- ---------- lo que vuelve: subrayados y palabras ----------
+-- Los subrayados guardados en un archivo de edición (sin contar el abierto: ese va desde la pantalla).
+local function subrayadosDe(ruta, fecha)
+    local salida = {}
+    local ok, ds = pcall(DocSettings.open, DocSettings, ruta)
+    local anotaciones = ok and ds and ds:readSetting("annotations") or {}
+    for _, x in ipairs(anotaciones) do
+        -- Los marcadores no tienen "drawer": solo van los subrayados.
+        if x.drawer and x.text and x.text ~= "" then
+            table.insert(salida, {
+                edicion = fecha, texto = x.text, nota = x.note, color = x.color,
+                capitulo = x.chapter, fecha = x.datetime, pagina = x.pageno,
+            })
+        end
+    end
+    return salida
+end
+
 function Periodico:subrayados()
     local salida = {}
     local abierto = self.ui and self.ui.document and self.ui.document.file
     for _, e in ipairs(self:ediciones()) do
-        local anotaciones
+        local lista
         if abierto == e.ruta and self.ui.annotation then
-            anotaciones = self.ui.annotation.annotations
-        else
-            local ok, ds = pcall(DocSettings.open, DocSettings, e.ruta)
-            if ok and ds then anotaciones = ds:readSetting("annotations") end
-        end
-        for _, x in ipairs(anotaciones or {}) do
-            -- Los marcadores no tienen "drawer": solo van los subrayados.
-            if x.drawer and x.text and x.text ~= "" then
-                table.insert(salida, {
-                    edicion = e.fecha, texto = x.text, nota = x.note, color = x.color,
-                    capitulo = x.chapter, fecha = x.datetime, pagina = x.pageno,
-                })
+            lista = {}
+            for _, x in ipairs(self.ui.annotation.annotations or {}) do
+                if x.drawer and x.text and x.text ~= "" then
+                    table.insert(lista, {
+                        edicion = e.fecha, texto = x.text, nota = x.note, color = x.color,
+                        capitulo = x.chapter, fecha = x.datetime, pagina = x.pageno,
+                    })
+                end
             end
+        else
+            lista = subrayadosDe(e.ruta, e.fecha)
         end
+        for _, s in ipairs(lista) do table.insert(salida, s) end
+    end
+    -- Los de una edición que se reemplazó por la nueva del mismo día (se guardan 14 días).
+    local limite = os.date("%Y-%m-%d", os.time() - 14 * 86400)
+    for _, s in ipairs(self:ajustes().guardados or {}) do
+        if type(s) == "table" and s.edicion and s.edicion >= limite then table.insert(salida, s) end
     end
     return salida
 end
@@ -283,7 +304,26 @@ function Periodico:bajar(manual)
         if not okj or type(hoy) ~= "table" or not hoy.nombre or not hoy.nombre:match(PATRON) then error("hoy.json no se entiende", 0) end
         lfs.mkdir(a.carpeta)
         local ruta = a.carpeta .. "/" .. hoy.nombre
-        local yaEsta = lfs.attributes(ruta, "mode") == "file" and lfs.attributes(ruta, "size") == hoy.bytes
+        local existe = lfs.attributes(ruta, "mode") == "file"
+        local yaEsta = existe and lfs.attributes(ruta, "size") == hoy.bytes
+            and (not hoy.sha or not a.sha or a.ultima ~= hoy.fecha or a.sha == hoy.sha)
+        a.revisado = os.time()
+        local reemplaza = existe and not yaEsta
+        if reemplaza then
+            -- Hay una edición más nueva de hoy (la del horario después de una hecha a mano).
+            local abierto = self.ui and self.ui.document and self.ui.document.file
+            if abierto == ruta then
+                self:guardarAjustes(a)
+                if manual then UIManager:show(InfoMessage:new{ text = _("Hay una versión más nueva del periódico de hoy. Ciérralo y vuelve a bajarlo para tenerla.") }) end
+                return
+            end
+            if not okEnvio then
+                -- Sus subrayados todavía no llegaron a GitHub: no la toco hasta que se puedan mandar.
+                self:guardarAjustes(a)
+                if manual then UIManager:show(InfoMessage:new{ text = _("Hay una versión más nueva del periódico de hoy, pero no pude mandar tus subrayados; la bajo cuando se puedan mandar.") }) end
+                return
+            end
+        end
         if not yaEsta then
             local temporal = ruta .. ".parcial"
             local listo, e2 = self:pedir("GET", "/contents/hoy.epub?ref=ediciones", { crudo = true, destino = temporal })
@@ -292,10 +332,24 @@ function Periodico:bajar(manual)
                 os.remove(temporal)
                 error("la descarga quedó incompleta", 0)
             end
+            if reemplaza then
+                -- Lo subrayado en la versión anterior se sigue mandando, y sus marcas no quedan corridas en la nueva.
+                local limite = os.date("%Y-%m-%d", os.time() - 14 * 86400)
+                local guardados = {}
+                for _, s in ipairs(a.guardados or {}) do
+                    if type(s) == "table" and s.edicion and s.edicion >= limite then table.insert(guardados, s) end
+                end
+                for _, s in ipairs(subrayadosDe(ruta, hoy.fecha)) do table.insert(guardados, s) end
+                a.guardados = guardados
+                pcall(function() DocSettings:open(ruta):purge() end)
+            end
             os.remove(ruta)
             os.rename(temporal, ruta)
         end
         a.ultima = hoy.fecha
+        a.sha = hoy.sha
+        -- false solo si la página dice que fue hecha a mano; las de antes (sin el dato) cuentan como del horario.
+        a.programada = hoy.programada ~= false
         self:guardarAjustes(a)
         -- Si no se pudieron mandar los subrayados, no borro ediciones viejas: ahí siguen guardados.
         if okEnvio then self:limpiar() end
@@ -303,6 +357,8 @@ function Periodico:bajar(manual)
         if not yaEsta then
             if a.abrir or manual then
                 self:abrir(ruta)
+            elseif reemplaza then
+                Notification:notify(_("El periódico de hoy se actualizó con lo de esta mañana."))
             else
                 Notification:notify(T(_("Llegó el periódico N.º %1."), hoy.numero or "?"))
             end
@@ -334,11 +390,15 @@ function Periodico:refrescarExplorador()
 end
 
 -- Automático: con wifi, una vez al día (y no antes de las 5 de la mañana, cuando ya está hecho).
+-- Si la de hoy la hiciste a mano, sigue mirando (cada 20 minutos como mucho) hasta que llegue la del horario.
 function Periodico:quizasBajar()
     local a = self:ajustes()
     if not a.auto or not self:configurado() or self.trabajando then return end
-    if a.ultima == os.date("%Y-%m-%d") and self:deHoy() then return end
     if tonumber(os.date("%H")) < 5 then return end
+    if a.ultima == os.date("%Y-%m-%d") and self:deHoy() then
+        if a.programada ~= false then return end
+        if a.revisado and os.time() - a.revisado < 20 * 60 then return end
+    end
     UIManager:scheduleIn(3, function()
         if NetworkMgr:isOnline() then self:bajar(false) end
     end)
@@ -352,7 +412,11 @@ function Periodico:onCloseDocument()
     local archivo = self.ui and self.ui.document and self.ui.document.file
     if archivo and archivo:match("Periodico%-%d%d%d%d%-%d%d%-%d%d%.epub$") and self:configurado() then
         UIManager:scheduleIn(1, function()
-            if NetworkMgr:isOnline() then pcall(function() self:mandar(true) end) end
+            if NetworkMgr:isOnline() then
+                pcall(function() self:mandar(true) end)
+                -- Por si mientras lo leías llegó una versión más nueva del de hoy.
+                self:quizasBajar()
+            end
         end)
     end
 end

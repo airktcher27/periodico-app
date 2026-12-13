@@ -1,5 +1,6 @@
 # Periódico · arma la edición del día. Corre a las 5:17 de Bogotá y otra vez a las 6:17 por si GitHub
-# retrasó o saltó la primera (si ya está hecha, la segunda no hace nada), y cuando tocas "Hacer la de hoy".
+# retrasó o saltó la primera (si la de las 5:17 ya salió, la segunda no hace nada), y cuando tocas
+# "Hacer la de hoy". La de las 5:17 se rehace aunque ya hayas hecho la de hoy a mano.
 # Secretos (Settings → Secrets and variables → Actions). Solo PERIODICO_TOKEN es obligatorio:
 #   PERIODICO_TOKEN   token fino: lectura en semestre/notas/biblioteca/viaje/inicio-datos,
 #                     lectura y escritura en paideia-datos y periodico-datos
@@ -65,6 +66,7 @@ jobs:
           VIAJE_CLAVE: ${{ secrets.VIAJE_CLAVE }}
           INICIO_CLAVE: ${{ secrets.INICIO_CLAVE }}
           PERIODICO_FORZAR: ${{ inputs.forzar }}
+          PERIODICO_PROGRAMADA: ${{ github.event_name == 'schedule' }}
           PERIODICO_PEDIDO: ${{ inputs.pedido }}
           PAIDEIA_APP_DIR: ../paideia-app
       # GitHub apaga los horarios de los repos públicos tras 60 días sin actividad; aquí se reactiva.

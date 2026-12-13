@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { crearFalso, cifrar, deszip, bienFormado } from "./falso.mjs";
-import { ejecutar } from "../generador/generar.mjs";
+import { ejecutar, sinLoDeHoy } from "../generador/generar.mjs";
 import { deriveKey, decryptJson } from "../js/comun/crypto.js";
 
 const PAIDEIA = resolve(process.env.PAIDEIA_APP_DIR || "../paideia-app");
@@ -192,6 +192,36 @@ test("arma la edición entera y la deja en la rama ediciones", { skip: !existsSy
   const r3 = await ejecutar({ env: { ...env, PERIODICO_FORZAR: "1" }, ahora: new Date(`${HOY}T11:00:00Z`), fetchFn: falso.fetchFn, log: () => {}, paideiaDir: PAIDEIA });
   assert.equal(r3.numero, 8);
   assert.equal(ntfy.length, 1);
+  const estadoDe = () => JSON.parse(Buffer.from(falso.leer("u/periodico-datos", "ediciones", "estado.json")).toString());
+  const e3 = estadoDe();
+  assert.equal(JSON.parse(Buffer.from(falso.leer("u/periodico-datos", "ediciones", "hoy.json")).toString()).programada, false);
+
+  // La del horario se rehace aunque ya haya una hecha a mano, con lo mismo disponible (no la deja sin noticias).
+  const r4 = await ejecutar({ env: { ...env, PERIODICO_PROGRAMADA: "true" }, ahora: new Date(`${HOY}T10:17:00Z`), fetchFn: falso.fetchFn, log: () => {}, paideiaDir: PAIDEIA });
+  assert.equal(r4.hecho, true);
+  assert.equal(r4.numero, 8);
+  assert.deepEqual(r4.secciones, r3.secciones);
+  const e4 = estadoDe();
+  for (const k of ["noticias", "papers", "subrayados", "portugues", "seguir", "glosadas"]) assert.deepEqual([...(e4[k] || [])].sort(), [...(e3[k] || [])].sort(), `${k} no se duplica ni se pierde`);
+  assert.equal(e4.programada, HOY);
+  assert.equal(JSON.parse(Buffer.from(falso.leer("u/periodico-datos", "ediciones", "hoy.json")).toString()).programada, true);
+  assert.equal(ntfy.length, 1, "no vuelve a avisar");
+  // La de respaldo (6:17) ya no hace nada.
+  const r5 = await ejecutar({ env: { ...env, PERIODICO_PROGRAMADA: "true" }, ahora: new Date(`${HOY}T11:17:00Z`), fetchFn: falso.fetchFn, log: () => {}, paideiaDir: PAIDEIA });
+  assert.equal(r5.yaEstaba, true);
+  // A mano con "forzar" se puede seguir rehaciendo.
+  const r6 = await ejecutar({ env: { ...env, PERIODICO_FORZAR: "true" }, ahora: new Date(`${HOY}T12:00:00Z`), fetchFn: falso.fetchFn, log: () => {}, paideiaDir: PAIDEIA });
+  assert.equal(r6.hecho, true);
+  assert.equal(estadoDe().programada, HOY);
+});
+
+test("sinLoDeHoy quita solo lo que agregó la edición anterior del mismo día", () => {
+  const e = { noticias: ["a", "b", "c", "b"], papers: ["p"], lectorProcesados: ["x"], hoyAgregado: { fecha: "2026-12-13", noticias: ["c", "b"], lectorProcesados: ["x"] } };
+  const r = sinLoDeHoy(e, "2026-12-13");
+  assert.deepEqual(r.noticias, ["a", "b"]);
+  assert.deepEqual(r.papers, ["p"]);
+  assert.deepEqual(r.lectorProcesados, ["x"]);
+  assert.equal(sinLoDeHoy(e, "2026-12-14"), e);
 });
 
 test("sin contraseñas de las apps igual sale una edición, con avisos", { skip: !existsSync(`${PAIDEIA}/web/js/novedades.js`) && "falta paideia-app al lado" }, async () => {

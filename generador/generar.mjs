@@ -27,7 +27,7 @@ import { resumenSemana, htmlSemana } from "./secciones/semana.mjs";
 import { subrayadosNuevos, papersSubrayados, recursosParaPaideia, vocabulario } from "./secciones/lector.mjs";
 import { runSync } from "../js/comun/sync.js";
 
-export const VERSION = "0.2.4";
+export const VERSION = "0.2.6";
 
 export const AJUSTES = () => ({
   titulo: "El Periódico",
@@ -43,6 +43,32 @@ export const AJUSTES = () => ({
   guardar: 14,
   ntfyServidor: "", ntfyTema: "", ntfyToken: "",
 });
+
+// Listas de "ya salió" que una edición rehecha el mismo día debe poder volver a usar.
+// (Lo que el lector mandó a Paideia no se deshace: eso ya se hizo.)
+const DE_HOY = ["noticias", "papers", "subrayados", "portugues", "seguir", "glosadas"];
+
+export function sinLoDeHoy(estado, hoy) {
+  const previo = estado.hoyAgregado;
+  if (!previo || previo.fecha !== hoy) return estado;
+  const r = { ...estado };
+  for (const k of DE_HOY) {
+    if (!Array.isArray(previo[k]) || !previo[k].length || !Array.isArray(estado[k])) continue;
+    // Se quita cada id tantas veces como se agregó hoy, desde el final (por si ya había salido antes).
+    const quitar = new Map();
+    for (const id of previo[k]) quitar.set(id, (quitar.get(id) || 0) + 1);
+    const lista = [...estado[k]];
+    for (let i = lista.length - 1; i >= 0 && quitar.size; i--) {
+      const id = lista[i];
+      const n = quitar.get(id);
+      if (!n) continue;
+      lista.splice(i, 1);
+      if (n > 1) quitar.set(id, n - 1); else quitar.delete(id);
+    }
+    r[k] = lista;
+  }
+  return r;
+}
 
 export function leerConfig(registros) {
   const a = AJUSTES();
@@ -123,15 +149,26 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
   }
   const hoy = env.PERIODICO_FECHA || hoyISO(ahora);
   const forzar = env.PERIODICO_FORZAR === "1" || env.PERIODICO_FORZAR === "true";
+  const programada = env.PERIODICO_PROGRAMADA === "1" || env.PERIODICO_PROGRAMADA === "true";
   const lector = crearLector({ env, owner, token, fetchFn });
   const rama = crearRama({ owner, repo: env.PERIODICO_DATOS_REPO || "periodico-datos", token, fetchFn });
   const red = crearRed(fetchFn);
-  const estado = (await rama.leerJSON("estado.json")) || {};
-  if (estado.ultima === hoy && !forzar) {
-    log(`La edición de hoy ya salió (N.º ${estado.numero}). Para rehacerla, usa "forzar".`);
-    return { hecho: false, yaEstaba: true };
+  const guardado = (await rama.leerJSON("estado.json")) || {};
+  // La corrida del horario siempre arma la edición del día, aunque ya hayas hecho una a mano;
+  // solo se salta si otra corrida del horario ya la hizo hoy (la de las 6:17 es de respaldo).
+  if (guardado.ultima === hoy) {
+    if (programada && guardado.programada === hoy) {
+      log(`La edición de hoy ya salió a su hora (N.º ${guardado.numero}).`);
+      return { hecho: false, yaEstaba: true };
+    }
+    if (!programada && !forzar) {
+      log(`La edición de hoy ya salió (N.º ${guardado.numero}). Para rehacerla, usa "forzar".`);
+      return { hecho: false, yaEstaba: true };
+    }
   }
-  const rehecha = estado.ultima === hoy;
+  const rehecha = guardado.ultima === hoy;
+  // Al rehacerla, lo que puso la edición anterior de hoy vuelve a estar disponible (si no, la nueva saldría sin eso).
+  const estado = rehecha ? sinLoDeHoy(guardado, hoy) : guardado;
   const avisos = [];
   const fuentesFallaron = [];
   const falta = (app, seccion) => avisos.push(`Falta la contraseña de ${app} en los secretos del repo: ${seccion} no salió.`);
@@ -149,7 +186,11 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
   const on = cfg.secciones;
   const conjunto = (k, max = 3000) => new Set((estado[k] || []).slice(-max));
   const nuevoEstado = { ...estado, version: VERSION };
-  const agregarA = (k, ids, max = 3000) => { nuevoEstado[k] = [...(estado[k] || []), ...ids].slice(-max); };
+  const deHoy = {};
+  const agregarA = (k, ids, max = 3000) => {
+    nuevoEstado[k] = [...(nuevoEstado[k] || []), ...ids].slice(-max);
+    if (DE_HOY.includes(k)) deHoy[k] = [...(deHoy[k] || []), ...ids];
+  };
   const datosLector = await intentar("Lo que mandó el lector", () => rama.leerJSON("lector.json", "main"));
 
   const leer = async (app, seccion) => {
@@ -258,7 +299,7 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
     if (r) {
       caps.push({ id: "portugues", titulo: "Leer en portugués", cuerpo: r.cuerpo, resumen: r.resumen, idioma: "es" });
       agregarA("portugues", r.arts.map((a) => a.id), 500);
-      nuevoEstado.glosadas = [...(estado.glosadas || []), ...r.glosas.map((g) => g.palabra)].slice(-1500);
+      agregarA("glosadas", r.glosas.map((g) => g.palabra), 1500);
       meta.articulo = { titulo: r.art.titulo, url: r.art.enlace, glosas: r.glosas.length };
       meta.articulos = r.arts.map((a) => ({ titulo: a.titulo, url: a.enlace, tema: a.tema }));
     }
@@ -301,9 +342,14 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
   const nombre = `Periodico-${hoy}.epub`;
   const anteriores = (await rama.lista()).filter((a) => /^ediciones\/Periodico-\d{4}-\d{2}-\d{2}\.epub$/.test(a.path) && !a.path.endsWith(nombre))
     .sort((a, b) => b.path.localeCompare(a.path)).slice(0, Math.max(0, cfg.guardar - 1));
-  const hoyJson = { fecha: hoy, numero, nombre, titulo, bytes: epub.length, sha: huella(Buffer.from(epub)), secciones: caps.map((c) => ({ id: c.id, titulo: c.titulo, resumen: c.resumen || "" })), hecho: ahora.toISOString(), pedido: env.PERIODICO_PEDIDO || "", version: VERSION, avisos, fuentesFallaron };
+  const hoyJson = { fecha: hoy, numero, nombre, titulo, bytes: epub.length, sha: huella(Buffer.from(epub)), programada, horarioPendiente: !programada && guardado.programada !== hoy, secciones: caps.map((c) => ({ id: c.id, titulo: c.titulo, resumen: c.resumen || "" })), hecho: ahora.toISOString(), pedido: env.PERIODICO_PEDIDO || "", version: VERSION, avisos, fuentesFallaron };
   nuevoEstado.ultima = hoy;
   nuevoEstado.numero = numero;
+  if (programada) nuevoEstado.programada = hoy;
+  nuevoEstado.hoyAgregado = { fecha: hoy, ...deHoy };
+  // Si se rehízo, los papers de la edición anterior de hoy siguen contando (por si subrayaste alguno en ella).
+  const antes = rehecha ? guardado.ediciones?.[hoy]?.papers || [] : [];
+  meta.papers = [...meta.papers, ...antes.filter((p) => !meta.papers.some((n) => n.id === p.id))];
   nuevoEstado.ediciones = Object.fromEntries(Object.entries({ ...(estado.ediciones || {}), [hoy]: meta }).sort(([a], [b]) => b.localeCompare(a)).slice(0, 21));
   const indiceJson = { ediciones: [hoyJson, ...((await rama.leerJSON("indice.json"))?.ediciones || []).filter((e) => e.fecha !== hoy && anteriores.some((a) => a.path.endsWith(e.nombre)))] };
   const json = (o) => new TextEncoder().encode(JSON.stringify(o, null, 1));
@@ -317,7 +363,7 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
     { path: "estado.json", bytes: json(nuevoEstado) },
   ], `Edición del ${hoy}`);
 
-  log(`Edición N.º ${numero} lista: ${caps.length} secciones · ${meta.papers.length} papers · ${listas.length} imágenes · ${Math.round(epub.length / 1024)} KB${alPaideia.length ? ` · ${alPaideia.length} a Paideia` : ""}${avisos.length ? ` · ${avisos.length} avisos` : ""}.`);
+  log(`Edición N.º ${numero} lista: ${caps.length} secciones · ${meta.conteos.papers || 0} papers · ${listas.length} imágenes · ${Math.round(epub.length / 1024)} KB${alPaideia.length ? ` · ${alPaideia.length} a Paideia` : ""}${avisos.length ? ` · ${avisos.length} avisos` : ""}.`);
   if (!rehecha) {
     const ok = await avisar(cfg, { titulo: `${cfg.titulo} del ${fechaLarga(hoy, { conAnio: false })}`, mensaje: caps.map((c) => c.titulo).filter((t) => t !== "Respuestas").join(" · ") || "Lista para leer.", url: env.PERIODICO_URL || `https://${owner.toLowerCase()}.github.io/periodico-app/` }, fetchFn);
     if (cfg.ntfyTema && !ok) log("::warning::ntfy no recibió el aviso.");

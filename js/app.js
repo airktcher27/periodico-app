@@ -391,6 +391,7 @@ function pintarHoy() {
   if (trabajando) estado = `<span class="revisor-punto en-linea" data-tono="trabajando"></span> Armando la edición… tarda unos minutos.`;
   else if (fallo) estado = `<span class="revisor-punto en-linea" data-tono="alerta"></span> La última ronda falló${rondas.ultima.url ? ` · <a href="${escapar(rondas.ultima.url)}" target="_blank" rel="noopener">ver en GitHub</a>` : ""}.`;
   else if (esDeHoy) estado = `<span class="revisor-punto en-linea" data-tono="bien"></span> Lista ${escapar(hace(Date.parse(h.hecho)))} · ${escapar(tamano(h.bytes || 0))}. Tu lector la baja solo cuando tenga wifi.`;
+  if (!trabajando && !fallo && esDeHoy && h.horarioPendiente && horaBogota() < 7) estado += " La hiciste a mano: a las 5:17 se vuelve a armar con lo más nuevo, y tu lector baja esa.";
   else if (h) estado = `La de hoy todavía no está: sale a las 5:17 (a veces GitHub la demora). La última es del ${escapar(fechaLarga(h.fecha))}.`;
   else estado = "Todavía no hay ninguna edición. Toca «Hacer la de hoy» cuando hayas puesto los secretos del repo (mira Ajustes).";
   const secciones = h?.secciones?.length
@@ -409,6 +410,7 @@ function pintarHoy() {
     </div>`;
 }
 const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const horaBogota = () => Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Bogota", hour: "numeric", hourCycle: "h23" }).format(new Date()));
 
 // --- secciones ---
 function controlHTML(c) {

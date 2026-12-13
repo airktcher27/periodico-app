@@ -1,6 +1,6 @@
 {
   "name": "periodico-app",
-  "version": "0.2.4",
+  "version": "0.2.6",
   "private": true,
   "type": "module",
   "description": "Periódico personal diario: un EPUB cada madrugada para KOReader, hecho con tus apps.",

@@ -18,7 +18,7 @@ Página: https://airktcher27.github.io/periodico-app/
 
 ## Cómo funciona
 
-- **El generador** (`generador/generar.mjs`) lo corre GitHub Actions cada mañana a las 5:17 de Bogotá (y otra vez a las 6:17 por si GitHub retrasó la primera). Lee tus apps (descifra con las contraseñas que pongas como secretos), arma el EPUB y lo deja en la rama `ediciones` del repo privado `periodico-datos`. Si configuras ntfy, te avisa al celular.
+- **El generador** (`generador/generar.mjs`) lo corre GitHub Actions cada mañana a las 5:17 de Bogotá (y otra vez a las 6:17 por si GitHub retrasó la primera). Si ya hiciste la de hoy a mano, la de las 5:17 la vuelve a armar con lo más nuevo. Lee tus apps (descifra con las contraseñas que pongas como secretos), arma el EPUB y lo deja en la rama `ediciones` del repo privado `periodico-datos`. Si configuras ntfy, te avisa al celular.
 - **El plugin de KOReader** (`plugin/periodico.koplugin`) baja la edición apenas el lector tiene wifi, guarda las últimas que elijas en la carpeta `Periódico` y manda de vuelta tus subrayados del periódico y las palabras que buscas (`lector.json` en `periodico-datos`).
 - **La página** (esta app) es donde eliges qué secciones salen y cuánto traen, agregas blogs, lees la edición en el celular o el PC, bajas ediciones anteriores y bajas el plugin. Tiene los 5 estilos de tus apps (Sereno, Daylight, Panel, Gatitos y Tinta) en claro, oscuro y Negro. Tus ajustes van cifrados en `periodico-datos/datos.enc.json`, como en tus otras apps.
 
@@ -66,5 +66,6 @@ El registro de cada ronda de Actions es público, así que el generador solo esc
 - **0.2.2**: «Bajar el plugin» vuelve a funcionar (faltaba .nojekyll y GitHub Pages no publicaba _meta.lua); si falla, dice qué archivo.
 - **0.2.3**: «Lo que sigues» separado por fuente, cada una con su entrada en el índice del EPUB y en la portada.
 - **0.2.4**: la edición ya no falla cuando el lector manda sus listas vacías como {} (así las codifica KOReader).
+- **0.2.6** (plugin 0.1.2): la edición de las 5:17 se rehace aunque ya hayas hecho la de hoy a mano (antes se la saltaba), y trae otra vez lo que salió en la tuya más lo nuevo. El plugin baja esa versión aunque mida lo mismo, no la cambia mientras la estés leyendo y sigue mandando lo que subrayaste en la anterior. Vuelve a bajar el plugin desde la pestaña **Lector** para tenerlo.
 - **0.2.5** (plugin 0.1.1): si el lector no logra mandar tus subrayados, ya no borra las ediciones viejas (antes podías perder subrayados de una edición borrada). Además nota cualquier cambio en un subrayado o una nota, aunque el texto mida lo mismo. Vuelve a bajar el plugin desde la pestaña **Lector** para tenerlo.
 - **0.1.0**: primera versión. Generador con 9 secciones, plugin de KOReader con ida y vuelta (subrayados a Paideia, palabras al repaso) y página con los 5 estilos.
