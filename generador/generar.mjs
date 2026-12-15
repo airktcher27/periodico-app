@@ -14,7 +14,7 @@ import { crearLector, memoria } from "./apps.mjs";
 import { crearRed } from "./red.mjs";
 import { crearRama } from "./rama.mjs";
 import { armarEpub, archivoDe } from "./epub.mjs";
-import { hoyISO, fechaLarga, diaSemana, sumarDias, esc, huella, plural } from "./util.mjs";
+import { hoyISO, horaLocal, horaNum, fechaLarga, diaSemana, sumarDias, esc, huella, plural } from "./util.mjs";
 import { urlClima, leerClima, cuentas, viaje, portada } from "./secciones/portada.mjs";
 import { semestreDesde, agendaSemestre, recordatoriosNotas, htmlAgenda } from "./secciones/agenda.mjs";
 import { buscarPapers, htmlPapers } from "./secciones/papers.mjs";
@@ -27,7 +27,15 @@ import { resumenSemana, htmlSemana } from "./secciones/semana.mjs";
 import { subrayadosNuevos, papersSubrayados, recursosParaPaideia, vocabulario } from "./secciones/lector.mjs";
 import { runSync } from "../js/comun/sync.js";
 
-export const VERSION = "0.2.7";
+export const VERSION = "0.3.1";
+// Ventana en que una corrida del horario (cron-job.org a las 5:17) cuenta como la edición del día: 5:00 a 11:59 de Bogotá.
+export const enVentanaProgramada = (fecha) => { const h = horaNum(fecha); return h >= 5 && h < 12; };
+// ¿Una corrida del horario ya hizo hoy la edición, en la mañana? Los estados viejos no guardaban la hora: no cuentan.
+export function yaSalioASuHora(guardado, hoy) {
+  if (guardado?.programada !== hoy || !guardado.programadaHecha) return false;
+  const hecha = new Date(guardado.programadaHecha);
+  return !Number.isNaN(hecha.getTime()) && hoyISO(hecha) === hoy && enVentanaProgramada(hecha);
+}
 
 export const AJUSTES = () => ({
   titulo: "El Periódico",
@@ -149,7 +157,14 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
   }
   const hoy = env.PERIODICO_FECHA || hoyISO(ahora);
   const forzar = env.PERIODICO_FORZAR === "1" || env.PERIODICO_FORZAR === "true";
-  const programada = env.PERIODICO_PROGRAMADA === "1" || env.PERIODICO_PROGRAMADA === "true";
+  // Solo cuenta como «la de las 5:17» si de verdad corre en la mañana de Bogotá: una corrida que llega
+  // tarde y cae en la madrugada (GitHub las ha atrasado hasta 21 h) no le quita el turno a la de las 5:17.
+  const pidioProgramada = env.PERIODICO_PROGRAMADA === "1" || env.PERIODICO_PROGRAMADA === "true";
+  const programada = pidioProgramada && enVentanaProgramada(ahora);
+  if (pidioProgramada && !programada) {
+    log(`Llegó una corrida del horario fuera de la mañana (${horaLocal(ahora)} en Bogotá): no hace nada, la edición sale a las 5:17.`);
+    return { hecho: false, fueraDeHora: true };
+  }
   const lector = crearLector({ env, owner, token, fetchFn });
   const rama = crearRama({ owner, repo: env.PERIODICO_DATOS_REPO || "periodico-datos", token, fetchFn });
   const red = crearRed(fetchFn);
@@ -157,7 +172,8 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
   // La corrida del horario siempre arma la edición del día, aunque ya hayas hecho una a mano;
   // solo se salta si otra corrida del horario ya la hizo hoy (la de las 6:17 es de respaldo).
   if (guardado.ultima === hoy) {
-    if (programada && guardado.programada === hoy) {
+    // La de hoy ya salió a su hora solo si la hizo una corrida de la mañana (las viejas no guardaban la hora: no cuentan).
+    if (programada && yaSalioASuHora(guardado, hoy)) {
       log(`La edición de hoy ya salió a su hora (N.º ${guardado.numero}).`);
       return { hecho: false, yaEstaba: true };
     }
@@ -345,7 +361,7 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
   const hoyJson = { fecha: hoy, numero, nombre, titulo, bytes: epub.length, sha: huella(Buffer.from(epub)), programada, horarioPendiente: !programada && guardado.programada !== hoy, secciones: caps.map((c) => ({ id: c.id, titulo: c.titulo, resumen: c.resumen || "" })), hecho: ahora.toISOString(), pedido: env.PERIODICO_PEDIDO || "", version: VERSION, avisos, fuentesFallaron };
   nuevoEstado.ultima = hoy;
   nuevoEstado.numero = numero;
-  if (programada) nuevoEstado.programada = hoy;
+  if (programada) { nuevoEstado.programada = hoy; nuevoEstado.programadaHecha = ahora.toISOString(); }
   nuevoEstado.hoyAgregado = { fecha: hoy, ...deHoy };
   // Si se rehízo, los papers de la edición anterior de hoy siguen contando (por si subrayaste alguno en ella).
   const antes = rehecha ? guardado.ediciones?.[hoy]?.papers || [] : [];

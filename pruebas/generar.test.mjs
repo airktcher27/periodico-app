@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { crearFalso, cifrar, deszip, bienFormado } from "./falso.mjs";
-import { ejecutar, sinLoDeHoy } from "../generador/generar.mjs";
+import { ejecutar, sinLoDeHoy, enVentanaProgramada, yaSalioASuHora } from "../generador/generar.mjs";
 import { deriveKey, decryptJson } from "../js/comun/crypto.js";
 
 const PAIDEIA = resolve(process.env.PAIDEIA_APP_DIR || "../paideia-app");
@@ -213,6 +213,38 @@ test("arma la edición entera y la deja en la rama ediciones", { skip: !existsSy
   const r6 = await ejecutar({ env: { ...env, PERIODICO_FORZAR: "true" }, ahora: new Date(`${HOY}T12:00:00Z`), fetchFn: falso.fetchFn, log: () => {}, paideiaDir: PAIDEIA });
   assert.equal(r6.hecho, true);
   assert.equal(estadoDe().programada, HOY);
+});
+
+test("una corrida del horario que llega de madrugada no hace nada y no le quita el turno a la de las 5:17", { skip: !existsSync(`${PAIDEIA}/web/js/novedades.js`) && "falta paideia-app al lado" }, async () => {
+  const { falso, env, ntfy } = await montar();
+  const prog = { ...env, PERIODICO_PROGRAMADA: "true" };
+  const correr = (e, utc) => ejecutar({ env: e, ahora: new Date(`${HOY}T${utc}Z`), fetchFn: falso.fetchFn, log: () => {}, paideiaDir: PAIDEIA });
+  const estadoTexto = () => Buffer.from(falso.leer("u/periodico-datos", "ediciones", "estado.json")).toString();
+  const antes = estadoTexto();
+  // 2:40 a. m. de Bogotá: la de GitHub atrasada desde ayer.
+  const tarde = await correr(prog, "07:40:00");
+  assert.equal(tarde.fueraDeHora, true);
+  assert.equal(estadoTexto(), antes, "no toca nada");
+  assert.equal(ntfy.length, 0, "no avisa");
+  // 5:17: la del disparo sí la hace.
+  const r = await correr(prog, "10:17:00");
+  assert.equal(r.hecho, true);
+  const estado = JSON.parse(Buffer.from(falso.leer("u/periodico-datos", "ediciones", "estado.json")).toString());
+  assert.equal(estado.programada, HOY);
+  assert.equal(estado.programadaHecha, `${HOY}T10:17:00.000Z`);
+  // 6:17: la de respaldo ya no hace nada.
+  assert.equal((await correr(prog, "11:17:00")).yaEstaba, true);
+});
+
+test("solo cuenta como la de las 5:17 una corrida de la mañana de Bogotá", () => {
+  assert.equal(enVentanaProgramada(new Date("2026-12-15T07:40:00Z")), false); // 2:40 a. m.
+  assert.equal(enVentanaProgramada(new Date("2026-12-15T10:17:00Z")), true); // 5:17 a. m.
+  assert.equal(enVentanaProgramada(new Date("2026-12-15T17:30:00Z")), false); // 12:30 p. m.
+  const hoy = "2026-12-15";
+  assert.equal(yaSalioASuHora({ programada: hoy }, hoy), false, "estado viejo sin hora: la de las 5:17 la rehace");
+  assert.equal(yaSalioASuHora({ programada: hoy, programadaHecha: "2026-12-15T07:38:00Z" }, hoy), false);
+  assert.equal(yaSalioASuHora({ programada: hoy, programadaHecha: "2026-12-15T10:17:00Z" }, hoy), true);
+  assert.equal(yaSalioASuHora({ programada: "2026-12-14", programadaHecha: "2026-12-14T10:17:00Z" }, hoy), false);
 });
 
 test("sinLoDeHoy quita solo lo que agregó la edición anterior del mismo día", () => {

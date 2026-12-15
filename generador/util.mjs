@@ -14,6 +14,10 @@ export function hoyISO(fecha = new Date(), zona = ZONA) {
 export function horaLocal(fecha = new Date(), zona = ZONA) {
   return new Intl.DateTimeFormat("es-CO", { timeZone: zona, hour: "2-digit", minute: "2-digit", hour12: false }).format(fecha);
 }
+// Hora (0 a 23) en la zona dada.
+export function horaNum(fecha = new Date(), zona = ZONA) {
+  return Number(new Intl.DateTimeFormat("en-US", { timeZone: zona, hour: "numeric", hourCycle: "h23" }).format(fecha));
+}
 export const deISO = (iso) => new Date(`${iso}T12:00:00Z`);
 export function sumarDias(iso, n) {
   const d = deISO(iso);

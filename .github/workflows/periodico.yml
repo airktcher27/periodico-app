@@ -2,6 +2,8 @@
 # retrasó o saltó la primera (si la de las 5:17 ya salió, la segunda no hace nada), y cuando tocas
 # "Hacer la de hoy". La de las 5:17 se rehace aunque ya hayas hecho la de hoy a mano.
 # Un disparo de afuera (cron-job.org) con la entrada programada=true cuenta como la corrida de las 5:17.
+# Una corrida del horario solo cuenta si corre entre las 5:00 y las 11:59 de Bogotá: GitHub a veces la atrasa
+# hasta la madrugada siguiente, y esa no hace nada (si no, saldría a las 2 a. m. y la de las 5:17 se la saltaría).
 # Secretos (Settings → Secrets and variables → Actions). Solo PERIODICO_TOKEN es obligatorio:
 #   PERIODICO_TOKEN   token fino: lectura en semestre/notas/biblioteca/viaje/inicio-datos,
 #                     lectura y escritura en paideia-datos y periodico-datos

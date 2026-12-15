@@ -18,7 +18,7 @@ Página: https://airktcher27.github.io/periodico-app/
 
 ## Cómo funciona
 
-- **El generador** (`generador/generar.mjs`) lo corre GitHub Actions cada mañana a las 5:17 de Bogotá (y otra vez a las 6:17 por si GitHub retrasó la primera). Si ya hiciste la de hoy a mano, la de las 5:17 la vuelve a armar con lo más nuevo. Lee tus apps (descifra con las contraseñas que pongas como secretos), arma el EPUB y lo deja en la rama `ediciones` del repo privado `periodico-datos`. Si configuras ntfy, te avisa al celular.
+- **El generador** (`generador/generar.mjs`) lo corre cada mañana a las 5:17 de Bogotá el disparo de cron-job.org, y GitHub Actions a las 5:17 y 6:17 como respaldo (una corrida del horario que llega fuera de la mañana no hace nada). Si ya hiciste la de hoy a mano, la de las 5:17 la vuelve a armar con lo más nuevo. Lee tus apps (descifra con las contraseñas que pongas como secretos), arma el EPUB y lo deja en la rama `ediciones` del repo privado `periodico-datos`. Si configuras ntfy, te avisa al celular.
 - **El plugin de KOReader** (`plugin/periodico.koplugin`) baja la edición apenas el lector tiene wifi, guarda las últimas que elijas en la carpeta `Periódico` y manda de vuelta tus subrayados del periódico y las palabras que buscas (`lector.json` en `periodico-datos`).
 - **La página** (esta app) es donde eliges qué secciones salen y cuánto traen, agregas blogs, lees la edición en el celular o el PC, bajas ediciones anteriores y bajas el plugin. Tiene los 6 estilos de tus apps (Sereno, Daylight, Panel, Gatitos, Tinta y Sobrio con sus 12 tonos) en claro, oscuro y Negro, y el ajuste de Movimiento que comparten. Tus ajustes van cifrados en `periodico-datos/datos.enc.json`, como en tus otras apps.
 
@@ -61,6 +61,7 @@ El registro de cada ronda de Actions es público, así que el generador solo esc
 
 ## Versiones
 
+- **0.3.1**: la edición ya no sale de madrugada. GitHub a veces atrasa su corrida de las 5:17 hasta pasada la medianoche del día siguiente (el 15 de diciembre llegó a las 2:38 a. m.) y el generador la tomaba como la edición del día, así que la de las 5:17 se la saltaba. Ahora una corrida del horario solo cuenta entre las 5:00 y las 11:59 de Bogotá; fuera de esa franja no hace nada. Solo cambia el generador.
 - **0.3.0**: estilo Sobrio y movimiento en la página (base común de tus apps). Solo cambia la página: el generador, la edición diaria y el plugin del lector siguen igual.
   - Ajustes → Estilo trae **Sobrio**; con Sobrio aparece la fila **Tono** (12 colores). Nueva fila **Movimiento**: Según el sistema, Completo, Suave o Apagado (vale para todas tus apps en este equipo).
   - La edición de hoy y las tarjetas entran escalonadas al abrir, los blogs se levantan al pasar el cursor y los botones se hunden al tocarlos; las pestañas cambian con un deslizamiento; los diálogos y avisos entran y salen suaves; el estilo y el modo nuevos se extienden en círculo desde el botón; «Sincronizado» dibuja un check; en listas largas las tarjetas aparecen al llegar y sale un botón para volver arriba.
