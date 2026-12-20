@@ -34,8 +34,9 @@ function estiloCompartido() {
 const AJUSTES = () => ({
   titulo: "El Periódico",
   ciudad: { nombre: "Bogotá", lat: 4.61, lon: -74.08 },
-  secciones: { agenda: true, semana: true, colombia: true, mundo: true, papers: true, subrayado: true, portugues: true, seguir: true, repaso: true },
+  secciones: { agenda: true, semana: true, colombia: true, mundo: true, finanzas: true, finance: true, normas: true, papers: true, subrayado: true, portugues: true, seguir: true, repaso: true },
   noticiasCuantas: 2,
+  finanzasCuantas: 2, normasMax: 4,
   papersMax: 5, papersDias: 4,
   subrayadoColores: ["purple", "red"], subrayadoCuantos: 1,
   ptCategorias: ["saude", "educacao", "geral", "internacional", "meio-ambiente"], ptUmbral: 2500,
@@ -55,6 +56,11 @@ function normalizarDatos(d) {
   d.ajustes.secciones = { ...a.secciones, ...(d.ajustes.secciones || {}) };
   d.ajustes.ciudad = { ...a.ciudad, ...(d.ajustes.ciudad || {}) };
   for (const k of ["subrayadoColores", "ptCategorias", "ptTemas"]) if (!Array.isArray(d.ajustes[k])) d.ajustes[k] = a[k];
+  // 0.4.0: «Finanças» entra a «Leer en portugués» una sola vez (el generador hace lo mismo mientras no esté la marca).
+  if (!d.ajustes.ptFinanzas) {
+    if (!d.ajustes.ptTemas.includes("financas")) d.ajustes.ptTemas = [...d.ajustes.ptTemas, "financas"];
+    d.ajustes.ptFinanzas = true;
+  }
   d.fuentes = Array.isArray(d.fuentes) ? d.fuentes.filter((f) => f && f.id && f.url) : [];
   for (const f of d.fuentes) { f.nombre ||= dominio(f.url); f.completo = f.completo !== false; f.pausada = !!f.pausada; }
   return d;
@@ -72,7 +78,7 @@ const CATEGORIAS = {
   economia: "Economia", politica: "Política", "direitos-humanos": "Direitos humanos", justica: "Justiça", esportes: "Esportes",
   cultura: "Cultura",
 };
-const TEMAS_PT = { noticias: "Noticias (Agência Brasil)", games: "Games", anime: "Anime" };
+const TEMAS_PT = { noticias: "Noticias (Agência Brasil)", games: "Games", anime: "Anime", financas: "Finanças" };
 const SECCIONES = [
   { id: "agenda", nombre: "Agenda", app: ["semestre", "notas"],
     texto: "Las clases del día, las entregas y parciales que vienen (Semestre) y tus recordatorios (Notas)." },
@@ -83,6 +89,14 @@ const SECCIONES = [
     controles: [{ tipo: "numero", clave: "noticiasCuantas", etiqueta: "Noticias en cada sección", min: 1, max: 5 }] },
   { id: "mundo", nombre: "El mundo",
     texto: "Lo mismo con el mundo: lo que más cubren BBC Mundo, El País, DW, France 24, RFI, El Mundo, Infobae, El Tiempo y Google Noticias." },
+  { id: "finanzas", nombre: "Finanzas",
+    texto: "Las noticias de economía y finanzas que más medios están cubriendo desde ayer: Valora Analitik, La República, Portafolio, El Tiempo, Semana, Infobae, El Colombiano, Bloomberg Línea, El País y Google Noticias. Sin el precio del dólar del día.",
+    controles: [{ tipo: "numero", clave: "finanzasCuantas", etiqueta: "Noticias en cada sección de finanzas", min: 1, max: 5 }] },
+  { id: "finance", nombre: "Finanzas en inglés",
+    texto: "Lo mismo, en inglés: CNBC, MarketWatch, BBC, The Guardian, NPR, The New York Times, CBS News, Yahoo Finance y Google News. Sin transmisiones en vivo ni listas de ofertas." },
+  { id: "normas", nombre: "Normas financieras",
+    texto: "Decretos, circulares, resoluciones, leyes y proyectos sobre bancos, crédito, impuestos, pensiones e inversión en Colombia (Superfinanciera, URF, Banco de la República, MinHacienda, DIAN y el Congreso), tal como los cuentan Valora Analitik, La República, Portafolio, El Tiempo, Infobae y Ámbito Jurídico. Si un día no hay nada nuevo, no sale.",
+    controles: [{ tipo: "numero", clave: "normasMax", etiqueta: "Hasta", min: 1, max: 8, unidad: "normas" }] },
   { id: "papers", nombre: "Papers nuevos", app: ["paideia"],
     texto: "Lo nuevo de las revistas y autores que sigues en Paideia, con el resumen completo. Si subrayas uno en el lector, llega a la bandeja de Paideia.",
     controles: [
@@ -96,7 +110,7 @@ const SECCIONES = [
       { tipo: "numero", clave: "subrayadoCuantos", etiqueta: "Cuántos", min: 1, max: 3 },
     ] },
   { id: "portugues", nombre: "Leer en portugués",
-    texto: "Artículos recientes en portugués de Brasil: noticias de Agência Brasil, games (MeuPlayStation, GameHall, GameBlast, Nintendo Blast) y anime (JBox, Anime United, IntoxiAnime, AnimeNew). Los temas se turnan cada día. Las palabras poco comunes llevan su traducción en una nota: tócala en el lector para verla.",
+    texto: "Artículos recientes en portugués de Brasil: noticias de Agência Brasil, games (MeuPlayStation, GameHall, GameBlast, Nintendo Blast), anime (JBox, Anime United, IntoxiAnime, AnimeNew) y finanças (Agência Brasil, InfoMoney, Money Times, Seu Dinheiro, E-Investidor, Suno). Los temas se turnan cada día. Las palabras poco comunes llevan su traducción en una nota: tócala en el lector para verla.",
     controles: [
       { tipo: "chips", clave: "ptTemas", etiqueta: "Qué leer", opciones: TEMAS_PT },
       { tipo: "numero", clave: "ptArticulos", etiqueta: "Artículos al día", min: 1, max: 3 },

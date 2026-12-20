@@ -23,11 +23,12 @@ import { seccionPortugues, rangos } from "./secciones/portugues.mjs";
 import { preguntasPaideia, palabrasParaRepasar, htmlRepaso } from "./secciones/repaso.mjs";
 import { seccionSeguir } from "./secciones/seguir.mjs";
 import { seccionNoticias } from "./secciones/noticias.mjs";
+import { seccionNormas } from "./secciones/normas.mjs";
 import { resumenSemana, htmlSemana } from "./secciones/semana.mjs";
 import { subrayadosNuevos, papersSubrayados, recursosParaPaideia, vocabulario } from "./secciones/lector.mjs";
 import { runSync } from "../js/comun/sync.js";
 
-export const VERSION = "0.3.1";
+export const VERSION = "0.4.0";
 // Ventana en que una corrida del horario (cron-job.org a las 5:17) cuenta como la edición del día: 5:00 a 11:59 de Bogotá.
 export const enVentanaProgramada = (fecha) => { const h = horaNum(fecha); return h >= 5 && h < 12; };
 // ¿Una corrida del horario ya hizo hoy la edición, en la mañana? Los estados viejos no guardaban la hora: no cuentan.
@@ -40,8 +41,9 @@ export function yaSalioASuHora(guardado, hoy) {
 export const AJUSTES = () => ({
   titulo: "El Periódico",
   ciudad: { nombre: "Bogotá", lat: 4.61, lon: -74.08 },
-  secciones: { agenda: true, colombia: true, mundo: true, papers: true, subrayado: true, portugues: true, seguir: true, repaso: true, semana: true },
+  secciones: { agenda: true, colombia: true, mundo: true, finanzas: true, finance: true, normas: true, papers: true, subrayado: true, portugues: true, seguir: true, repaso: true, semana: true },
   noticiasCuantas: 2,
+  finanzasCuantas: 2, normasMax: 4,
   papersMax: 5, papersDias: 4,
   subrayadoColores: ["purple", "red"], subrayadoCuantos: 1,
   ptCategorias: ["saude", "educacao", "geral", "internacional", "meio-ambiente"], ptUmbral: 2500,
@@ -54,7 +56,7 @@ export const AJUSTES = () => ({
 
 // Listas de "ya salió" que una edición rehecha el mismo día debe poder volver a usar.
 // (Lo que el lector mandó a Paideia no se deshace: eso ya se hizo.)
-const DE_HOY = ["noticias", "papers", "subrayados", "portugues", "seguir", "glosadas"];
+const DE_HOY = ["noticias", "papers", "subrayados", "portugues", "seguir", "glosadas", "normas"];
 
 export function sinLoDeHoy(estado, hoy) {
   const previo = estado.hoyAgregado;
@@ -85,6 +87,8 @@ export function leerConfig(registros) {
   cfg.secciones = { ...a.secciones, ...(g.secciones || {}) };
   cfg.ciudad = { ...a.ciudad, ...(g.ciudad || {}) };
   cfg.fuentes = (registros || []).filter((r) => r.col === "fuentes" && !r.deleted);
+  // 0.4.0: «Finanças» entra a «Leer en portugués» una vez; si después la quitas en la página, queda quitada.
+  if (!g.ptFinanzas && Array.isArray(cfg.ptTemas) && !cfg.ptTemas.includes("financas")) cfg.ptTemas = [...cfg.ptTemas, "financas"];
   return cfg;
 }
 
@@ -277,13 +281,28 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
     const s = htmlSemana(resumenSemana({ inventario, paideia: d, sem, hoy }), hoy);
     if (s) caps.push({ id: "semana", titulo: "Tu semana", ...s });
   }
-  for (const [donde, titulo] of [["colombia", "Colombia"], ["mundo", "El mundo"]]) {
+  const salieronHoy = new Set(); // lo que ya salió en esta edición, para no repetirlo en «Normas financieras»
+  for (const [donde, titulo, nombre, cuantas] of [
+    ["colombia", "Colombia", "Las noticias de Colombia", cfg.noticiasCuantas],
+    ["mundo", "El mundo", "Las noticias de el mundo", cfg.noticiasCuantas],
+    ["finanzas", "Finanzas", "Las noticias de finanzas", cfg.finanzasCuantas],
+    ["finance", "Finanzas en inglés", "Las noticias de finanzas en inglés", cfg.finanzasCuantas],
+  ]) {
     if (!on[donde]) continue;
-    const r = await intentar(`Las noticias de ${titulo === "El mundo" ? "el mundo" : titulo}`, () => seccionNoticias({ donde, titulo, red, vistos: conjunto("noticias", 3000), cuantas: cfg.noticiasCuantas, agregarImagen, ahora: ahora.getTime(), log }));
+    const r = await intentar(nombre.replace("de el", "del"), () => seccionNoticias({ donde, titulo, red, vistos: conjunto("noticias", 3000), cuantas, agregarImagen, ahora: ahora.getTime(), log }));
     if (r) {
       caps.push({ id: donde, titulo, cuerpo: r.cuerpo, resumen: r.resumen });
       agregarA("noticias", r.ids, 3000);
+      for (const id of r.ids) salieronHoy.add(id);
       meta.conteos[donde] = r.grupos.length;
+    }
+  }
+  if (on.normas) {
+    const r = await intentar("Las normas financieras", () => seccionNormas({ red, vistos: conjunto("normas", 3000), yaSalieron: salieronHoy, max: cfg.normasMax, ahora: ahora.getTime(), log }));
+    if (r) {
+      caps.push({ id: "normas", titulo: "Normas financieras", cuerpo: r.cuerpo, resumen: r.resumen });
+      agregarA("normas", r.ids, 3000);
+      meta.conteos.normas = r.cuantas;
     }
   }
   if (on.papers && P && d) {
@@ -321,7 +340,7 @@ export async function ejecutar({ env = process.env, ahora = new Date(), fetchFn 
     }
   }
   if (on.seguir && cfg.fuentes.length) {
-    const r = await intentar("Lo que sigues", () => seccionSeguir({ fuentes: cfg.fuentes, red, vistos: conjunto("seguir", 4000), agregarImagen, total: cfg.seguirMax, log }));
+    const r = await intentar("Lo que sigues", () => seccionSeguir({ fuentes: cfg.fuentes, red, vistos: conjunto("seguir", 4000), agregarImagen, total: cfg.seguirMax, ahora: ahora.getTime(), log }));
     if (r?.cuerpo) caps.push({ id: "seguir", titulo: "Lo que sigues", cuerpo: r.cuerpo, resumen: r.resumen, sub: r.sub });
     if (r) agregarA("seguir", r.salieron, 4000);
     if (r?.errores?.length) fuentesFallaron.push(...r.errores);

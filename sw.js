@@ -1,5 +1,5 @@
 // Permite abrir la página sin internet. Siempre intenta traer la versión nueva primero.
-const CACHE = "periodico-v0.3.1";
+const CACHE = "periodico-v0.4.0";
 const ARCHIVOS = [
   "./", "index.html", "css/temas.css", "css/estilos.css", "css/gatitos.css",
   "css/fuentes-sobrio.css", "css/movimiento.css", "js/apariencia.js", "js/movimiento.js",

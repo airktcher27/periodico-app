@@ -1,4 +1,5 @@
-// Noticias de Colombia y del mundo: las que más medios están cubriendo en las últimas 30 horas.
+// Noticias de Colombia, del mundo y de finanzas (en español y en inglés): las que más medios están
+// cubriendo en las últimas 30 horas.
 // Se leen los feeds de varios medios, se agrupan los titulares que hablan de lo mismo (comparten las
 // palabras que importan: nombres, lugares, el hecho) y gana el grupo que cubren más medios distintos;
 // a igual número de medios, el que tiene más notas.
@@ -31,16 +32,53 @@ export const MEDIOS = {
     { medio: "El Tiempo", url: "https://www.eltiempo.com/rss/mundo.xml" },
     { medio: "Google Noticias", url: "https://news.google.com/rss/headlines/section/topic/WORLD?hl=es-419&gl=CO&ceid=CO:es-419", agregador: true },
   ],
+  // Finanzas en español: medios económicos de Colombia y de la región.
+  finanzas: [
+    { medio: "Valora Analitik", url: "https://www.valoraanalitik.com/feed/" },
+    { medio: "La República", url: "https://www.larepublica.co/rss" },
+    { medio: "Portafolio", url: "https://www.portafolio.co/rss/economia/finanzas.xml" },
+    { medio: "Portafolio", url: "https://www.portafolio.co/rss/mis-finanzas.xml" },
+    { medio: "Portafolio", url: "https://www.portafolio.co/rss/economia.xml" },
+    { medio: "El Tiempo", url: "https://www.eltiempo.com/rss/economia.xml" },
+    { medio: "Semana", url: "https://www.semana.com/arc/outboundfeeds/rss/category/economia/?outputType=xml" },
+    { medio: "Infobae", url: "https://www.infobae.com/arc/outboundfeeds/rss/category/colombia/economia/?outputType=xml" },
+    { medio: "El Colombiano", url: "https://www.elcolombiano.com/rss/negocios.xml" },
+    { medio: "Bloomberg Línea", url: "https://www.bloomberglinea.com/arc/outboundfeeds/rss/?outputType=xml" },
+    { medio: "El País", url: "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/economia/portada" },
+    { medio: "Google Noticias", url: "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=es-419&gl=CO&ceid=CO:es-419", agregador: true },
+  ],
+  // Finanzas en inglés.
+  finance: [
+    { medio: "CNBC", url: "https://www.cnbc.com/id/10000664/device/rss/rss.html" },
+    { medio: "CNBC", url: "https://www.cnbc.com/id/10001147/device/rss/rss.html" },
+    { medio: "MarketWatch", url: "https://feeds.content.dowjones.io/public/rss/mw_topstories" },
+    { medio: "BBC", url: "https://feeds.bbci.co.uk/news/business/rss.xml" },
+    { medio: "The Guardian", url: "https://www.theguardian.com/business/rss" },
+    { medio: "The Guardian", url: "https://www.theguardian.com/money/rss" },
+    { medio: "NPR", url: "https://feeds.npr.org/1017/rss.xml" },
+    { medio: "The New York Times", url: "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml" },
+    { medio: "CBS News", url: "https://www.cbsnews.com/latest/rss/moneywatch" },
+    { medio: "Yahoo Finance", url: "https://finance.yahoo.com/news/rssindex" },
+    { medio: "Google News", url: "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-US&gl=US&ceid=US:en", agregador: true },
+  ],
 };
+// Idioma de cada sección (el texto de la nota se marca con su idioma en el EPUB).
+export const IDIOMA = { finance: "en" };
 
 // Lo que no cuenta como noticia del día: loterías, horóscopo, deportes, farándula, servicios.
-const RUIDO = /loter[ií]a|resultado[s]? .*(hoy|noche|tarde)|chance|sinuano|baloto|hor[oó]scopo|deportes?\/|f[uú]tbol|farandula|far[aá]ndula|entretenimiento|tendencias\/|virales?|novela|reality|pico y placa|cartelera|receta|clima (de )?hoy|d[oó]lar hoy|precio del (d[oó]lar|oro)|en vivo|minuto a minuto|claves de este|duerma informado|lo que debe saber|resumen de noticias/i;
+const RUIDO = /loter[ií]a|resultado[s]? .*(hoy|noche|tarde)|chance|sinuano|baloto|hor[oó]scopo|deportes?\/|f[uú]tbol|farandula|far[aá]ndula|entretenimiento|tendencias\/|ocio\/|virales?|novela|reality|pico y placa|cartelera|receta|clima (de )?hoy|d[oó]lar hoy|precio del (d[oó]lar|oro)|trm (de )?hoy|cotizaci[oó]n del d[oó]lar|en vivo|minuto a minuto|claves de este|duerma informado|lo que debe saber|resumen de noticias/i;
+// En inglés: en vivo, precios del día, ofertas y listas de "los mejores".
+const RUIDO_EN = /live updates|\blive:|stock market today|stocks? (to|you should) (buy|watch)|(mortgage|refinance|cd|savings) rates today|\bbest .*(cards?|accounts?|rates|loans?|apps?)\b|\bdeals?\b|coupon|promo code|horoscope|podcast|\bwatch:|\bvideo:|\bquiz\b|crossword/i;
 const VACIAS = new Set(("para como pero porque sobre entre desde hasta tras ante bajo contra durante mediante segun sin este esta estos estas ese esa esos esas aquel aquella "
   + "todo toda todos todas otro otra otros otras mismo misma cual cuales quien quienes donde cuando cuanto mucho muchos mucha muchas poco pocos "
   + "tiene tienen tenia habia haber hace hacen hizo dice dijo dicen segun asi ahora tambien solo sola despues antes luego aqui alli "
   + "sera seran fueron fuera esta estan estaba estaban sido siendo puede pueden podria seria nuevo nueva nuevos nuevas gran grandes "
   + "anos dias horas semana millones mil primer primera ultimo ultima mas menos muy bien hoy ayer manana tras cada debe deben "
-  + "noticias video videos fotos asi que como cuales porque hacia").split(" "));
+  + "noticias video videos fotos asi que como cuales porque hacia "
+  // Inglés (para la sección de finanzas en inglés).
+  + "that this with from have what will would could should their there they about after before over into more most than then them "
+  + "when where which while your says said year years week just also been were being does make makes like know only some such very "
+  + "news first last could amid here heres says").split(" "));
 
 export function claves(texto) {
   const set = new Set();
@@ -108,14 +146,14 @@ export function agrupar(notas, { umbral = 0.3, umbralGrupos = 0.2 } = {}) {
   });
 }
 
-export function notasDe(xml, fuente, { desde, ahora = Date.now() } = {}) {
+export function notasDe(xml, fuente, { desde, ahora = Date.now(), sinAlias = false } = {}) {
   const { entradas } = leerFeed(xml);
   return entradas.map((e) => {
     const { titulo, medio } = fuente.agregador ? separarMedio(e.titulo) : { titulo: e.titulo, medio: fuente.medio };
     const cuerpo = e.html || e.resumen || "";
     const lead = textoPlano(fuente.agregador ? "" : cuerpo).split(/\s+/).slice(0, 25).join(" ");
-    return { id: e.id || e.enlace, titulo, medio: unMedio(medio), enlace: e.enlace, fecha: e.fecha, html: cuerpo, completo: e.completo, imagen: e.imagen, autor: e.autor, claves: claves(`${titulo} ${lead}`), agregador: !!fuente.agregador };
-  }).filter((n) => n.titulo && n.medio && !RUIDO.test(`${n.titulo} ${n.enlace}`) && (!n.fecha || (Date.parse(n.fecha) >= desde && Date.parse(n.fecha) <= ahora + 36e5)));
+    return { id: e.id || e.enlace, titulo, medio: sinAlias ? medio : unMedio(medio), enlace: e.enlace, fecha: e.fecha, html: cuerpo, completo: e.completo, imagen: e.imagen, autor: e.autor, claves: claves(`${titulo} ${lead}`), agregador: !!fuente.agregador };
+  }).filter((n) => n.titulo && n.medio && !RUIDO.test(`${n.titulo} ${n.enlace}`) && !RUIDO_EN.test(n.titulo) && (!n.fecha || (Date.parse(n.fecha) >= desde && Date.parse(n.fecha) <= ahora + 36e5)));
 }
 
 export function lasMasCubiertas(notas, { vistos = new Set(), cuantas = 2 } = {}) {
@@ -130,7 +168,7 @@ export function lasMasCubiertas(notas, { vistos = new Set(), cuantas = 2 } = {})
 const largo = (n) => palabras(n.html) - (/\/videos?\//.test(n.enlace) ? 10000 : 0);
 const principal = (g) => [...g.notas].filter((n) => !n.agregador).sort((a, b) => largo(b) - largo(a))[0];
 
-export function htmlNoticias({ titulo, grupos, agregarImagen, maxPalabras = 600 }) {
+export function htmlNoticias({ titulo, grupos, agregarImagen, maxPalabras = 600, idioma = "" }) {
   const p = [`<h1>${esc(titulo)}</h1>`];
   const ids = [];
   grupos.forEach((g, i) => {
@@ -146,10 +184,10 @@ export function htmlNoticias({ titulo, grupos, agregarImagen, maxPalabras = 600 
     const portada = !imagenes && n.imagen ? agregarImagen(n.imagen) : null;
     const otros = g.medios.filter((m) => m !== n.medio);
     p.push(`<p class="antetitulo">${esc(n.medio)}${g.medios.length > 1 ? ` · la cubren ${g.medios.length} medios` : ""}</p>`);
-    p.push(`<h2>${esc(n.titulo)}</h2>`);
+    p.push(`<h2${idioma ? ` lang="${idioma}"` : ""}>${esc(n.titulo)}</h2>`);
     p.push(`<p class="dato">${esc([n.autor && n.autor !== n.medio ? n.autor : "", n.fecha ? fechaCorta(hoyISO(new Date(n.fecha))) : "", `${palabras(cuerpo)} palabras`].filter(Boolean).join(" · "))}</p>`);
     if (portada) p.push(`<figure><img src="${esc(portada)}" alt=""/></figure>`);
-    p.push(`<div class="articulo">${cuerpo || `<p>${esc(textoPlano(n.html).slice(0, 600))}</p>`}</div>`);
+    p.push(`<div class="articulo"${idioma ? ` lang="${idioma}" xml:lang="${idioma}"` : ""}>${cuerpo || `<p>${esc(textoPlano(n.html).slice(0, 600))}</p>`}</div>`);
     if (total > palabras(cuerpo) || !n.completo || total < 120) p.push(`<p class="nota">Sigue en ${esc(n.medio)}: ${esc(n.enlace)}</p>`);
     if (otros.length) p.push(`<p class="nota">También la cubren: ${esc(otros.join(", "))}.</p>`);
     if (i < grupos.length - 1) p.push("<hr/>");
@@ -163,11 +201,11 @@ export async function seccionNoticias({ donde, titulo, red, vistos, cuantas = 2,
   const notas = [];
   const fallaron = new Set();
   await Promise.all(medios.map(async (f) => {
-    try { notas.push(...notasDe(await red.texto(f.url, { intentos: 1 }), f, { desde, ahora })); }
+    try { notas.push(...notasDe(await red.texto(f.url, { intentos: 1 }), f, { desde, ahora, sinAlias: IDIOMA[donde] === "en" })); }
     catch { fallaron.add(f.medio); log(`noticias (${donde}): un medio no respondió`); }
   }));
   const grupos = lasMasCubiertas(notas, { vistos, cuantas });
   if (!grupos.length) return null;
-  const h = htmlNoticias({ titulo, grupos, agregarImagen });
+  const h = htmlNoticias({ titulo, grupos, agregarImagen, idioma: IDIOMA[donde] || "" });
   return { ...h, grupos, notas: notas.length, fallaron: [...fallaron] };
 }

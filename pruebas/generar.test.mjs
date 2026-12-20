@@ -34,6 +34,14 @@ const MUNDO = {
   "dw.com": feed(nota("Eisenkot asume como primer ministro de Israel y llama a la unidad", "https://www.dw.com/1", "El nuevo primer ministro de Israel, Eisenkot, pidió unidad tras la salida de Netanyahu.")),
   "france24.com": feed(nota("Un volcán entra en erupción en Islandia", "https://www.france24.com/1", "Erupción en la península de Reykjanes.")),
 };
+const FINANZAS = {
+  "valoraanalitik.com": feed(nota("Superfinanciera expide circular sobre la tasa de usura para tarjetas de crédito", "https://www.valoraanalitik.com/1", "La Superintendencia Financiera expidió una circular externa que cambia el cálculo de la tasa de usura para tarjetas de crédito desde enero."), nota("Bolsa de Colombia cierra la semana con ganancias", "https://www.valoraanalitik.com/2", "El índice MSCI Colcap subió por quinta sesión."), nota("MinHacienda publica proyecto de decreto para retirar cesantías en vivienda", "https://www.valoraanalitik.com/3", "El Ministerio de Hacienda publicó para comentarios un proyecto de decreto sobre el retiro de cesantías para vivienda.")),
+  "larepublica.co/rss": feed(nota("Así cambia la tasa de usura de las tarjetas de crédito con la circular de la Superfinanciera", "https://www.larepublica.co/finanzas/1", "La circular de la Superfinanciera modifica la tasa de usura de las tarjetas de crédito."), nota("Colcap sube por quinta sesión y la bolsa cierra con ganancias", "https://www.larepublica.co/finanzas/2", "La bolsa de Colombia cerró con ganancias y el Colcap subió."), nota("Decreto de cesantías para vivienda: lo que propone Hacienda", "https://www.larepublica.co/finanzas/3", "Hacienda propone en un proyecto de decreto cambiar el retiro de cesantías para comprar vivienda.")),
+};
+const FINANCE = {
+  "cnbc.com": feed(nota("Fed holds interest rates steady as inflation cools", "https://www.cnbc.com/1", "The Federal Reserve held interest rates steady on Friday as inflation cooled for a third month."), nota("Stock market today: Dow rises", "https://www.cnbc.com/2", "Live.")),
+  "theguardian.com/business": feed(nota("Federal Reserve keeps interest rates on hold as inflation eases", "https://www.theguardian.com/1", "The Federal Reserve kept interest rates on hold as inflation eased again.")),
+};
 const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 const TRADUCCIONES = { quarentena: "cuarentena", estiagem: "sequía", vigilância: "vigilancia", sobretudo: "sobre todo", afetadas: "afectadas", reforçada: "reforzada", preventiva: "preventiva", especialistas: "especialistas", campanha: "campaña" };
 
@@ -80,7 +88,7 @@ async function montar() {
       ] })],
       [/agenciabrasil\.ebc\.com\.br\/rss\//, () => rss],
       [/meups\.com\.br\/feed/, () => rssJogos],
-      ...Object.entries({ ...COLOMBIA, ...MUNDO }).map(([k, v]) => [new RegExp(k.replace(/\./g, "\\.")), () => v]),
+      ...Object.entries({ ...COLOMBIA, ...MUNDO, ...FINANZAS, ...FINANCE }).map(([k, v]) => [new RegExp(k.replace(/\./g, "\\.")), () => v]),
       [/\.(jpg|png)$/, () => JPG],
       [/api\.open-meteo\.com/, () => ({ daily: { time: [HOY, "2026-12-13"], weather_code: [61, 3], temperature_2m_max: [19.4, 20], temperature_2m_min: [8.2, 9], precipitation_probability_max: [70, 20], precipitation_sum: [3, 0], uv_index_max: [9, 7], sunrise: [`${HOY}T05:45`, ""], sunset: [`${HOY}T17:50`, ""] }, hourly: { time: Array.from({ length: 24 }, (_, h) => `${HOY}T${String(h).padStart(2, "0")}:00`), precipitation_probability: Array.from({ length: 24 }, (_, h) => (h >= 14 && h <= 17 ? 80 : 10)), temperature_2m: Array(24).fill(12) } })],
       [/api\.mymemory\.translated\.net/, (url) => ({ responseData: { translatedText: TRADUCCIONES[new URL(url).searchParams.get("q")] || new URL(url).searchParams.get("q") } })],
@@ -105,7 +113,7 @@ test("arma la edición entera y la deja en la rama ediciones", { skip: !existsSy
   assert.equal(r.hecho, true, logs.join("\n"));
   assert.equal(r.numero, 8);
   assert.deepEqual(r.avisos.filter((a) => !/Paideia/.test(a)), [], "sin avisos de error");
-  for (const s of ["agenda", "colombia", "mundo", "papers", "subrayado", "portugues", "seguir", "repaso", "respuestas"]) assert.ok(r.secciones.includes(s), `falta ${s}: ${r.secciones}`);
+  for (const s of ["agenda", "colombia", "mundo", "finanzas", "finance", "normas", "papers", "subrayado", "portugues", "seguir", "repaso", "respuestas"]) assert.ok(r.secciones.includes(s), `falta ${s}: ${r.secciones}`);
 
   // El EPUB: mimetype primero y sin comprimir; todo el XHTML bien formado.
   const epub = falso.leer("u/periodico-datos", "ediciones", "hoy.epub");
@@ -131,6 +139,13 @@ test("arma la edición entera y la deja en la rama ediciones", { skip: !existsSy
   assert.match(texto, /<strong lang="pt-BR">estiagem<\/strong>: sequía/);
   assert.doesNotMatch(texto, /Leia também|Logo Agência/);
   assert.match(texto, /Sobre la memoria &amp; el olvido/);
+  // Finanzas en español y en inglés, y la norma financiera (que cubren dos medios).
+  assert.match(texto, /<h1>Finanzas<\/h1>/);
+  assert.match(texto, /<h2 lang="en">(Fed holds|Federal Reserve keeps)/);
+  assert.doesNotMatch(texto, /Stock market today/, "sin el minuto a minuto de la bolsa");
+  // La norma de la usura sale una sola vez (en Finanzas, porque la cubren dos medios); la de cesantías, en Normas.
+  assert.equal((texto.match(/<h2>[^<]*tasa de usura/g) || []).length, 1);
+  assert.match(texto, /<h1>Normas financieras<\/h1>[\s\S]*la cubren 2 medios[\s\S]*cesantías/);
   assert.match(texto, /Una entrada del otro blog/, "encuentra el RSS desde la página del blog");
   // «Lo que sigues» va separado por fuente, cada una con su entrada en el índice.
   const nav = z.find((x) => x.nombre === "OEBPS/nav.xhtml").datos.toString("utf8");

@@ -8,9 +8,11 @@ import { crearRed } from "../generador/red.mjs";
 import { crearImagenes } from "../generador/generar.mjs";
 import { urlClima, leerClima, htmlClima } from "../generador/secciones/portada.mjs";
 import { buscarPapers, htmlPapers } from "../generador/secciones/papers.mjs";
-import { seccionPortugues } from "../generador/secciones/portugues.mjs";
+import { seccionPortugues, TEMAS } from "../generador/secciones/portugues.mjs";
+import { leerFeed } from "../generador/rss.mjs";
 import { seccionSeguir } from "../generador/secciones/seguir.mjs";
 import { seccionNoticias, agrupar } from "../generador/secciones/noticias.mjs";
+import { seccionNormas, FUENTES as FUENTES_NORMAS } from "../generador/secciones/normas.mjs";
 import { armarEpub } from "../generador/epub.mjs";
 import { hoyISO, sumarDias } from "../generador/util.mjs";
 import { bienFormado } from "./falso.mjs";
@@ -42,7 +44,7 @@ if (papers) {
   if (h) caps.push({ id: "papers", titulo: "Papers nuevos", ...h });
 }
 
-for (const [donde, titulo] of [["colombia", "Colombia"], ["mundo", "El mundo"]]) {
+for (const [donde, titulo] of [["colombia", "Colombia"], ["mundo", "El mundo"], ["finanzas", "Finanzas"], ["finance", "Finanzas en inglés"]]) {
   const r = await probar(`noticias de ${donde}`, () => seccionNoticias({ donde, titulo, red, vistos: new Set(), agregarImagen, log: () => {} }));
   if (r) {
     console.log(`     ${r.notas} notas leídas, ${r.grupos.length} elegidas${r.fallaron.length ? `, no respondieron: ${r.fallaron.join(", ")}` : ""}`);
@@ -53,7 +55,7 @@ for (const [donde, titulo] of [["colombia", "Colombia"], ["mundo", "El mundo"]])
 if (process.env.DETALLE) {
   // Los cinco grupos más cubiertos, para revisar cómo se agrupa.
   const { MEDIOS, notasDe } = await import("../generador/secciones/noticias.mjs");
-  for (const donde of ["colombia", "mundo"]) {
+  for (const donde of ["colombia", "mundo", "finanzas", "finance"]) {
     const notas = [];
     for (const f of MEDIOS[donde]) { try { notas.push(...notasDe(await red.texto(f.url, { intentos: 1 }), f, { desde: Date.now() - 30 * 36e5 })); } catch {} }
     const grupos = agrupar(notas).sort((a, b) => b.medios.length - a.medios.length).slice(0, 6);
@@ -62,7 +64,24 @@ if (process.env.DETALLE) {
   }
 }
 
-const pt = await probar("portugués (Agência Brasil, games, anime + MyMemory)", () => seccionPortugues({ red, hoy, vistos: new Set(), glosadas: new Set(), categorias: ["saude", "educacao", "geral"], temas: ["noticias", "games", "anime"], cuantos: 3, umbral: 2500, agregarImagen, log: (m) => console.log(`     ${m}`) }));
+// Normas financieras: puede no haber nada nuevo un día, así que vacía no cuenta como falla; sí se dice qué fuentes no respondieron.
+const normas = await probar("normas financieras", async () => {
+  const caidas = [];
+  const r = await seccionNormas({ red, horas: 72, max: 4, log: () => {}, fuentes: FUENTES_NORMAS.map((f) => ({ ...f })) });
+  for (const f of FUENTES_NORMAS) { try { await red.texto(f.url, { intentos: 1 }); } catch { caidas.push(`${f.medio} (${f.url})`); } }
+  console.log(`     ${r ? r.cuantas : 0} normas en las últimas 72 h${caidas.length ? `; no respondieron: ${caidas.join(", ")}` : ""}`);
+  return r;
+});
+if (normas) caps.push({ id: "normas", titulo: "Normas financieras", cuerpo: normas.cuerpo });
+
+const pt = await probar("portugués (Agência Brasil, games, anime, finanças + MyMemory)", () => seccionPortugues({ red, hoy, vistos: new Set(), glosadas: new Set(), categorias: ["saude", "educacao", "geral"], temas: ["noticias", "games", "anime", "financas"], cuantos: 4, umbral: 2500, agregarImagen, log: (m) => console.log(`     ${m}`) }));
+// Cada fuente de Finanças: si responde y cuántas entradas traen el texto completo (las demás no se usan).
+for (const f of TEMAS.financas.fuentes) {
+  try {
+    const { entradas } = leerFeed(await red.texto(f.url, { intentos: 1 }));
+    console.log(`     finanças · ${f.nombre}: ${entradas.length} entradas, ${f.textoEnDescripcion ? "texto en la descripción" : `${entradas.filter((e) => e.completo).length} con texto completo`}`);
+  } catch (e) { console.log(`     finanças · ${f.nombre}: no respondió (${e?.message || e})`); }
+}
 if (pt?.cuerpo) {
   console.log(`     ${pt.arts.map((a) => `${a.tema}/${a.fuente}: ${a.palabras} palabras`).join(" · ")}, ${pt.glosas.length} notas`);
   caps.push({ id: "portugues", titulo: "Leer en portugués", cuerpo: pt.cuerpo, idioma: "pt-BR" });

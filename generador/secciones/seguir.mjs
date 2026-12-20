@@ -15,10 +15,10 @@ export function descubrirFeed(html, base) {
 }
 const esFeed = (texto) => /<(rss|feed|rdf:RDF)[\s>]/i.test(texto.slice(0, 3000));
 
-export async function seccionSeguir({ fuentes, red, vistos, agregarImagen, porFuente = 3, total = 10, dias = 4, log = () => {} }) {
+export async function seccionSeguir({ fuentes, red, vistos, agregarImagen, porFuente = 3, total = 10, dias = 4, ahora = Date.now(), log = () => {} }) {
   const activas = (fuentes || []).filter((f) => f.url && !f.pausada);
   if (!activas.length) return null;
-  const limite = Date.now() - dias * 864e5;
+  const limite = ahora - dias * 864e5;
   const grupos = [];
   const errores = [];
   for (const f of activas) {

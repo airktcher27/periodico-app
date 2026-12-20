@@ -28,6 +28,16 @@ export const TEMAS = {
     { nombre: "IntoxiAnime", url: "https://www.intoxianime.com/feed/" },
     { nombre: "AnimeNew", url: "https://animenew.com.br/feed/" },
   ] },
+  // Finanças: Agência Brasil manda el texto completo en la descripción (se puede reproducir citando la fuente);
+  // de los demás solo sirven las entradas con el texto completo en el feed.
+  financas: { nombre: "Finanças", min: 200, fuentes: [
+    { nombre: "Agência Brasil", url: "https://agenciabrasil.ebc.com.br/rss/economia/feed.xml", textoEnDescripcion: true },
+    { nombre: "InfoMoney", url: "https://www.infomoney.com.br/feed/" },
+    { nombre: "Money Times", url: "https://www.moneytimes.com.br/feed/" },
+    { nombre: "Seu Dinheiro", url: "https://www.seudinheiro.com/feed/" },
+    { nombre: "E-Investidor", url: "https://einvestidor.estadao.com.br/feed/" },
+    { nombre: "Suno", url: "https://www.suno.com.br/noticias/feed/" },
+  ] },
 };
 
 // Qué temas salen hoy: se turnan, así cada tema aparece seguido sin que salgan todos cada día.
@@ -180,11 +190,11 @@ async function entradasDe(tema, { red, categorias, log }) {
   const entradas = [];
   const pedidos = tema === "noticias"
     ? categorias.map((c) => ({ url: urlCategoria(c), extra: { categoria: c, fuente: "Agência Brasil", tema } }))
-    : TEMAS[tema].fuentes.map((f) => ({ url: f.url, extra: { fuente: f.nombre, tema } }));
-  await Promise.all(pedidos.map(async ({ url, extra }) => {
+    : TEMAS[tema].fuentes.map((f) => ({ url: f.url, todas: !!f.textoEnDescripcion, extra: { fuente: f.nombre, tema } }));
+  await Promise.all(pedidos.map(async ({ url, todas, extra }) => {
     try {
       const { entradas: e } = leerFeed(await red.texto(url, { intentos: tema === "noticias" ? 2 : 1 }));
-      entradas.push(...e.filter((x) => tema === "noticias" || x.completo).map((x) => ({ ...x, ...extra })));
+      entradas.push(...e.filter((x) => tema === "noticias" || todas || x.completo).map((x) => ({ ...x, ...extra })));
     } catch { log(`portugués: una fuente de ${TEMAS[tema].nombre} no respondió`); }
   }));
   const ids = new Set();

@@ -10,9 +10,11 @@ Página: https://airktcher27.github.io/periodico-app/
 - **Agenda**: las clases del día, las entregas y parciales que vienen (Semestre) y tus recordatorios (Notas).
 - **La semana** (domingos): lo que leíste y estudiaste, y lo que viene.
 - **Colombia** y **El mundo**: las 2 noticias (o las que elijas) que más medios están cubriendo en las últimas 30 horas. Se leen los feeds de varios medios (Colombia: El Tiempo, Semana, El Colombiano, Infobae, Caracol Radio, La Silla Vacía y Google Noticias; mundo: BBC Mundo, El País, DW, France 24, RFI, El Mundo, Infobae, El Tiempo y Google Noticias), se agrupan los titulares que hablan de lo mismo y gana el grupo que cubren más medios distintos. Se dejan por fuera loterías, deportes y farándula, y lo que ya salió pesa la mitad para no repetir. Sale el texto de la nota más completa y la lista de medios que la cubren.
+- **Finanzas** y **Finanzas en inglés**: lo mismo que Colombia y El mundo, con medios económicos. En español: Valora Analitik, La República, Portafolio, El Tiempo, Semana, Infobae, El Colombiano, Bloomberg Línea, El País y Google Noticias. En inglés: CNBC, MarketWatch, BBC, The Guardian, NPR, The New York Times, CBS News, Yahoo Finance y Google News. Sin el precio del dólar del día, transmisiones en vivo ni listas de ofertas. Eliges cuántas noticias salen (2 por defecto).
+- **Normas financieras**: decretos, circulares, resoluciones, leyes y proyectos de Colombia sobre bancos, crédito, impuestos, pensiones, inversión y pagos (Superfinanciera, URF, Banco de la República, MinHacienda, DIAN y el Congreso), de las últimas 48 horas, según Valora Analitik, La República, Portafolio, El Tiempo, Infobae y Ámbito Jurídico. Se juntan las notas que cuentan lo mismo y van primero las que nombran a un regulador o que más medios cubren. Lo que ya salió en Finanzas no se repite, y si un día no hay nada, la sección no sale.
 - **Papers nuevos**: lo nuevo de las revistas y autores que sigues en Paideia (OpenAlex), con el resumen completo. Si subrayas uno en el lector, al día siguiente queda en la **bandeja de Paideia**.
 - **Un subrayado tuyo**: uno de tus subrayados de Biblioteca, de los colores que elijas. No se repite hasta que salgan todos.
-- **Leer en portugués**: artículos recientes de Agência Brasil (noticias), de sitios de games (MeuPlayStation, GameHall, GameBlast, Nintendo Blast) y de anime (JBox, Anime United, IntoxiAnime, AnimeNew). Los temas se turnan cada día y eliges cuántos artículos salen (2 por defecto). Las palabras poco comunes llevan su traducción en una nota al pie (tócala en el lector).
+- **Leer en portugués**: artículos recientes de Agência Brasil (noticias), de sitios de games (MeuPlayStation, GameHall, GameBlast, Nintendo Blast) y de anime (JBox, Anime United, IntoxiAnime, AnimeNew) y de finanças (Agência Brasil, InfoMoney, Money Times, Seu Dinheiro, E-Investidor, Suno; de estas solo las que traen el texto completo). Los temas se turnan cada día y eliges cuántos artículos salen (2 por defecto). Las palabras poco comunes llevan su traducción en una nota al pie (tócala en el lector).
 - **Lo que sigues**: lo nuevo de los blogs y revistas que agregues (RSS), con el texto completo cuando el blog lo publica.
 - **Repaso**: las preguntas de Paideia que te tocan hoy y las palabras que buscaste en el lector, con las respuestas al final.
 
@@ -61,6 +63,11 @@ El registro de cada ronda de Actions es público, así que el generador solo esc
 
 ## Versiones
 
+- **0.4.0**: noticias de finanzas y normas financieras.
+  - Secciones nuevas **Finanzas** (en español), **Finanzas en inglés** y **Normas financieras** de Colombia. Salen encendidas; las apagas o eliges cuántas noticias traen en la pestaña Secciones.
+  - «Leer en portugués» tiene el tema nuevo **Finanças**. Se agrega una sola vez a tus temas; si lo quitas, queda quitado.
+  - «Probar fuentes» ahora prueba también las fuentes de finanzas y de normas, y dice cuáles no respondieron.
+  - El plugin del lector y el horario de la edición no cambian.
 - **0.3.1**: la edición ya no sale de madrugada. GitHub a veces atrasa su corrida de las 5:17 hasta pasada la medianoche del día siguiente (el 15 de diciembre llegó a las 2:38 a. m.) y el generador la tomaba como la edición del día, así que la de las 5:17 se la saltaba. Ahora una corrida del horario solo cuenta entre las 5:00 y las 11:59 de Bogotá; fuera de esa franja no hace nada. Solo cambia el generador.
 - **0.3.0**: estilo Sobrio y movimiento en la página (base común de tus apps). Solo cambia la página: el generador, la edición diaria y el plugin del lector siguen igual.
   - Ajustes → Estilo trae **Sobrio**; con Sobrio aparece la fila **Tono** (12 colores). Nueva fila **Movimiento**: Según el sistema, Completo, Suave o Apagado (vale para todas tus apps en este equipo).
