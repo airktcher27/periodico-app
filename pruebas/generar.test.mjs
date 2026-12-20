@@ -40,7 +40,7 @@ const FINANZAS = {
 };
 const FINANCE = {
   "cnbc.com": feed(nota("Fed holds interest rates steady as inflation cools", "https://www.cnbc.com/1", "The Federal Reserve held interest rates steady on Friday as inflation cooled for a third month."), nota("Stock market today: Dow rises", "https://www.cnbc.com/2", "Live.")),
-  "theguardian.com/business": feed(nota("Federal Reserve keeps interest rates on hold as inflation eases", "https://www.theguardian.com/1", "The Federal Reserve kept interest rates on hold as inflation eased again.")),
+  "npr.org": feed(nota("Federal Reserve keeps interest rates on hold as inflation eases", "https://www.theguardian.com/1", "The Federal Reserve kept interest rates on hold as inflation eased again.")),
 };
 const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 const TRADUCCIONES = { quarentena: "cuarentena", estiagem: "sequía", vigilância: "vigilancia", sobretudo: "sobre todo", afetadas: "afectadas", reforçada: "reforzada", preventiva: "preventiva", especialistas: "especialistas", campanha: "campaña" };

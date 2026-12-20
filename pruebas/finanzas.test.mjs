@@ -50,3 +50,12 @@ test("Finanças entra una vez a «Leer en portugués» y después se respeta si 
   const c = leerConfig([]);
   assert.ok(c.secciones.finanzas && c.secciones.finance && c.secciones.normas);
 });
+
+test("en inglés una sola palabra en común no junta dos historias", async () => {
+  const { lasMasCubiertas } = await import("../generador/secciones/noticias.mjs");
+  const notas = notasDe(feed(
+    item("The top stocks to double up on for 2027", "https://a/1", ""),
+    item("SpaceX stacks Starship ahead of double-catch mission", "https://b/1", ""),
+  ), { medio: "X" }, { desde, ahora, sinAlias: true }).map((x, i) => ({ ...x, medio: i ? "B" : "A" }));
+  assert.equal(lasMasCubiertas(notas, { cuantas: 1, minComunes: 2 })[0].medios.length, 1);
+});

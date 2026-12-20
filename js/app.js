@@ -93,7 +93,7 @@ const SECCIONES = [
     texto: "Las noticias de economía y finanzas que más medios están cubriendo desde ayer: Valora Analitik, La República, Portafolio, El Tiempo, Semana, Infobae, El Colombiano, Bloomberg Línea, El País y Google Noticias. Sin el precio del dólar del día.",
     controles: [{ tipo: "numero", clave: "finanzasCuantas", etiqueta: "Noticias en cada sección de finanzas", min: 1, max: 5 }] },
   { id: "finance", nombre: "Finanzas en inglés",
-    texto: "Lo mismo, en inglés: CNBC, MarketWatch, BBC, The Guardian, NPR, The New York Times, CBS News, Yahoo Finance y Google News. Sin transmisiones en vivo ni listas de ofertas." },
+    texto: "Lo mismo, en inglés: CNBC, MarketWatch, BBC, NPR, The New York Times, CBS News y Google News (que suma Reuters, Financial Times, Fortune y otros). Sin transmisiones en vivo ni listas de ofertas." },
   { id: "normas", nombre: "Normas financieras",
     texto: "Decretos, circulares, resoluciones, leyes y proyectos sobre bancos, crédito, impuestos, pensiones e inversión en Colombia (Superfinanciera, URF, Banco de la República, MinHacienda, DIAN y el Congreso), tal como los cuentan Valora Analitik, La República, Portafolio, El Tiempo, Infobae y Ámbito Jurídico. Si un día no hay nada nuevo, no sale.",
     controles: [{ tipo: "numero", clave: "normasMax", etiqueta: "Hasta", min: 1, max: 8, unidad: "normas" }] },

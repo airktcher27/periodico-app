@@ -53,12 +53,9 @@ export const MEDIOS = {
     { medio: "CNBC", url: "https://www.cnbc.com/id/10001147/device/rss/rss.html" },
     { medio: "MarketWatch", url: "https://feeds.content.dowjones.io/public/rss/mw_topstories" },
     { medio: "BBC", url: "https://feeds.bbci.co.uk/news/business/rss.xml" },
-    { medio: "The Guardian", url: "https://www.theguardian.com/business/rss" },
-    { medio: "The Guardian", url: "https://www.theguardian.com/money/rss" },
     { medio: "NPR", url: "https://feeds.npr.org/1017/rss.xml" },
     { medio: "The New York Times", url: "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml" },
     { medio: "CBS News", url: "https://www.cbsnews.com/latest/rss/moneywatch" },
-    { medio: "Yahoo Finance", url: "https://finance.yahoo.com/news/rssindex" },
     { medio: "Google News", url: "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-US&gl=US&ceid=US:en", agregador: true },
   ],
 };
@@ -102,7 +99,9 @@ const unMedio = (m) => ALIAS[normalizar(m).replace(/^(www\.)/, "")] || ALIAS[m.t
 // un pueblo pesa mucho; "gobierno" o "presidente" casi nada), sobre el total de la nota más corta.
 // Primero se arman grupos con notas muy parecidas al promedio del grupo y luego se juntan los grupos
 // que hablan de lo mismo con otras palabras. Así no se encadenan historias distintas.
-export function agrupar(notas, { umbral = 0.3, umbralGrupos = 0.2 } = {}) {
+// minComunes: cuántas palabras deben compartir dos notas para poder juntarse (en inglés los titulares
+// son cortos y una sola palabra rara, como "double", juntaba historias distintas).
+export function agrupar(notas, { umbral = 0.3, umbralGrupos = 0.2, minComunes = 1 } = {}) {
   const N = notas.length;
   const df = new Map();
   for (const n of notas) for (const w of n.claves) df.set(w, (df.get(w) || 0) + 1);
@@ -114,8 +113,9 @@ export function agrupar(notas, { umbral = 0.3, umbralGrupos = 0.2 } = {}) {
     const k = i < j ? i * N + j : j * N + i;
     if (memo.has(k)) return memo.get(k);
     let t = 0;
-    for (const w of notas[i].claves) if (notas[j].claves.has(w)) t += idf(w);
-    const v = t / Math.min(peso[i], peso[j]);
+    let comunes = 0;
+    for (const w of notas[i].claves) if (notas[j].claves.has(w)) { t += idf(w); comunes++; }
+    const v = comunes < minComunes ? 0 : t / Math.min(peso[i], peso[j]);
     memo.set(k, v);
     return v;
   };
@@ -156,8 +156,8 @@ export function notasDe(xml, fuente, { desde, ahora = Date.now(), sinAlias = fal
   }).filter((n) => n.titulo && n.medio && !RUIDO.test(`${n.titulo} ${n.enlace}`) && !RUIDO_EN.test(n.titulo) && (!n.fecha || (Date.parse(n.fecha) >= desde && Date.parse(n.fecha) <= ahora + 36e5)));
 }
 
-export function lasMasCubiertas(notas, { vistos = new Set(), cuantas = 2 } = {}) {
-  const grupos = agrupar(notas).map((g) => ({
+export function lasMasCubiertas(notas, { vistos = new Set(), cuantas = 2, minComunes = 1 } = {}) {
+  const grupos = agrupar(notas, { minComunes }).map((g) => ({
     ...g,
     puntos: g.medios.length * (g.notas.some((n) => vistos.has(n.id)) ? 0.5 : 1) + Math.log2(g.notas.length) * 0.2,
   }));
@@ -204,7 +204,7 @@ export async function seccionNoticias({ donde, titulo, red, vistos, cuantas = 2,
     try { notas.push(...notasDe(await red.texto(f.url, { intentos: 1 }), f, { desde, ahora, sinAlias: IDIOMA[donde] === "en" })); }
     catch { fallaron.add(f.medio); log(`noticias (${donde}): un medio no respondió`); }
   }));
-  const grupos = lasMasCubiertas(notas, { vistos, cuantas });
+  const grupos = lasMasCubiertas(notas, { vistos, cuantas, minComunes: IDIOMA[donde] === "en" ? 2 : 1 });
   if (!grupos.length) return null;
   const h = htmlNoticias({ titulo, grupos, agregarImagen, idioma: IDIOMA[donde] || "" });
   return { ...h, grupos, notas: notas.length, fallaron: [...fallaron] };
