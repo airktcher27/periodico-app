@@ -75,7 +75,8 @@ const VACIAS = new Set(("para como pero porque sobre entre desde hasta tras ante
   // Inglés (para la sección de finanzas en inglés).
   + "that this with from have what will would could should their there they about after before over into more most than then them "
   + "when where which while your says said year years week just also been were being does make makes like know only some such very "
-  + "news first last could amid here heres says").split(" "));
+  + "news first last could amid here heres says stock stocks market markets trade trading investors investor wall street shares "
+  + "money buying buy sell price prices according analyst analysts report").split(" "));
 
 export function claves(texto) {
   const set = new Set();
@@ -156,8 +157,8 @@ export function notasDe(xml, fuente, { desde, ahora = Date.now(), sinAlias = fal
   }).filter((n) => n.titulo && n.medio && !RUIDO.test(`${n.titulo} ${n.enlace}`) && !RUIDO_EN.test(n.titulo) && (!n.fecha || (Date.parse(n.fecha) >= desde && Date.parse(n.fecha) <= ahora + 36e5)));
 }
 
-export function lasMasCubiertas(notas, { vistos = new Set(), cuantas = 2, minComunes = 1 } = {}) {
-  const grupos = agrupar(notas, { minComunes }).map((g) => ({
+export function lasMasCubiertas(notas, { vistos = new Set(), cuantas = 2, minComunes = 1, umbral = 0.3, umbralGrupos = 0.2 } = {}) {
+  const grupos = agrupar(notas, { minComunes, umbral, umbralGrupos }).map((g) => ({
     ...g,
     puntos: g.medios.length * (g.notas.some((n) => vistos.has(n.id)) ? 0.5 : 1) + Math.log2(g.notas.length) * 0.2,
   }));
@@ -204,7 +205,9 @@ export async function seccionNoticias({ donde, titulo, red, vistos, cuantas = 2,
     try { notas.push(...notasDe(await red.texto(f.url, { intentos: 1 }), f, { desde, ahora, sinAlias: IDIOMA[donde] === "en" })); }
     catch { fallaron.add(f.medio); log(`noticias (${donde}): un medio no respondió`); }
   }));
-  const grupos = lasMasCubiertas(notas, { vistos, cuantas, minComunes: IDIOMA[donde] === "en" ? 2 : 1 });
+  // En inglés hay menos medios por historia y titulares cortos: se pide más parecido para juntar notas.
+  const ingles = IDIOMA[donde] === "en";
+  const grupos = lasMasCubiertas(notas, { vistos, cuantas, ...(ingles ? { minComunes: 2, umbral: 0.4, umbralGrupos: 0.3 } : {}) });
   if (!grupos.length) return null;
   const h = htmlNoticias({ titulo, grupos, agregarImagen, idioma: IDIOMA[donde] || "" });
   return { ...h, grupos, notas: notas.length, fallaron: [...fallaron] };
